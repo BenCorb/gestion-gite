@@ -112,6 +112,10 @@ publie un contrôle de santé HTTP et limite ses journaux à deux fichiers de
 2 Mio. `APP_UID` et `APP_GID` permettent d'adapter le propriétaire du dossier
 `data/` si l'hôte utilise d'autres identifiants.
 
+Pour un déploiement outillé sur Raspberry Pi, copier
+`.codex/raspi-deploy.example.json` vers `.codex/raspi-deploy.json` (non
+versionné) et y renseigner l'hôte, l'utilisateur SSH, la clé et les URLs réels.
+
 Ne jamais versionner ni publier `data/`, `.env` ou les images téléversées : ils
 peuvent contenir des réservations, des coordonnées clients et des identifiants
 SMTP.

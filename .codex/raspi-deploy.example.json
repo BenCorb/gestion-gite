@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "app": "gestion-gite",
+  "criticality": "critical",
+  "target": {
+    "host": "raspberrypi.local",
+    "fallback_ip": "192.0.2.10",
+    "user": "deploy",
+    "host_key_alias": "raspberrypi.local",
+    "ssh_key": "~/.ssh/id_ed25519",
+    "remote_path": "/home/deploy/gestion-gite"
+  },
+  "git": {
+    "remote": "origin",
+    "branch": "main"
+  },
+  "commands": {
+    "backup": "docker compose exec -T gestion-gite python3 -c 'from pathlib import Path; from gite.backups import run_backup_cycle; print(run_backup_cycle(Path(\"/app/data/reservations.sqlite3\"), Path(\"/app/data/backups\")))'",
+    "deploy": "docker compose up -d --build --wait --wait-timeout 600",
+    "verify": [
+      "docker compose ps",
+      "docker compose exec -T gestion-gite python3 -c 'import sqlite3; c=sqlite3.connect(\"/app/data/reservations.sqlite3\"); r=c.execute(\"PRAGMA quick_check\").fetchone(); c.close(); assert r and r[0] == \"ok\", r; print(\"SQLite:\", r[0])'"
+    ]
+  },
+  "health_checks": {
+    "remote": [
+      "http://127.0.0.1:8080/"
+    ],
+    "external": [
+      "https://example.com/"
+    ]
+  }
+}
