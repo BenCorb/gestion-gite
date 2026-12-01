@@ -172,6 +172,56 @@ class HttpIntegrationTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(headers.get("X-Robots-Tag"), "noindex, nofollow")
 
+    def test_project_files_are_never_served(self):
+        # Régression : le serveur exposait toute la racine du dépôt (base SQLite,
+        # sauvegardes, .env, .git, code) sans authentification.
+        data_dir = srv.BASE_DIR / "data"
+        created_dir = not data_dir.exists()
+        data_dir.mkdir(exist_ok=True)
+        leaked = data_dir / f"leak-test-{os.getpid()}.sqlite3"
+        leaked.write_bytes(b"SQLite format 3\x00 donnees clients")
+        try:
+            paths = [
+                "/data/",
+                f"/data/{leaked.name}",
+                "/data/backups/",
+                "/.env",
+                "/.env.example",
+                "/.git/config",
+                "/.gitignore",
+                "/gite/app.py",
+                "/server.py",
+                "/tests/",
+                "/README.md",
+                "/Dockerfile",
+                "/index.html",
+                "/login.html",
+                "/css/",
+                "/js/",
+                "/css/../server.py",
+                f"/css/%2e%2e/data/{leaked.name}",
+                f"/js/..%2fdata/{leaked.name}",
+                "/js/.hidden.js",
+            ]
+            for method in ("GET", "HEAD"):
+                for path in paths:
+                    with self.subTest(method=method, path=path):
+                        status, _, body = self.request(method, path)
+                        self.assertEqual(status, 404)
+                        self.assertNotIn(b"donnees clients", body if isinstance(body, bytes) else b"")
+        finally:
+            leaked.unlink(missing_ok=True)
+            if created_dir:
+                data_dir.rmdir()
+
+    def test_public_assets_are_still_served(self):
+        for path in ("/", "/gestion/", "/app.js", "/public.js", "/css/base.css", "/css/public/layout.css", "/js/state.js", "/js/public/app.js"):
+            with self.subTest(path=path):
+                status, _, _ = self.request("GET", path)
+                self.assertEqual(status, 200)
+        status, _, _ = self.request("HEAD", "/css/base.css")
+        self.assertEqual(status, 200)
+
     def test_login_rate_limit_after_10_attempts(self):
         for _ in range(srv.LOGIN_MAX_ATTEMPTS):
             status, _, _ = self.request("POST", "/api/login", {"password": "wrong"})
