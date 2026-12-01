@@ -22,7 +22,7 @@ from datetime import datetime, timedelta
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 from .backups import BackupScheduler
 from .images import detect_image_type, parse_multipart_file
@@ -60,6 +60,10 @@ LOGIN_MAX_ATTEMPTS = 10
 LOGIN_WINDOW_SECONDS = 15 * 60
 MAX_UPLOAD_SIZE = 5 * 1024 * 1024
 ALLOWED_IMAGE_TYPES = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif"}
+# Seuls ces fichiers du dépôt sont servis tels quels. Tout le reste (data/, .env, .git/,
+# code Python, tests…) renvoie 404 : le serveur ne doit jamais exposer la racine du projet.
+PUBLIC_STATIC_FILES = {"/app.js", "/public.js", "/favicon.png"}
+PUBLIC_STATIC_DIRS = {"/css/": (".css",), "/js/": (".js",)}
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", datefmt="%Y-%m-%dT%H:%M:%S")
 logger = logging.getLogger("gite")
@@ -1666,6 +1670,25 @@ def is_admin_root_path(path: str) -> bool:
     return path in ADMIN_ROOT_PATHS
 
 
+def is_public_static_path(path: str) -> bool:
+    """Liste blanche des fichiers statiques publics (CSS, JS, favicon).
+
+    Le chemin est décodé avant contrôle pour que `%2e%2e` ou `%2f` ne contournent pas
+    la vérification ; tout segment vide, caché (`.git`, `.env`) ou `..` est refusé."""
+    decoded = unquote(path)
+    if "\\" in decoded or "\x00" in decoded:
+        return False
+    segments = decoded.split("/")[1:]
+    if not segments or any(not segment or segment.startswith(".") for segment in segments):
+        return False
+    if decoded in PUBLIC_STATIC_FILES:
+        return True
+    return any(
+        decoded.startswith(prefix) and decoded.endswith(suffixes)
+        for prefix, suffixes in PUBLIC_STATIC_DIRS.items()
+    )
+
+
 def public_room_summary(room: dict) -> dict:
     return {
         key: room[key]
@@ -1730,14 +1753,31 @@ class AppHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(BASE_DIR), **kwargs)
 
-    def route_static_page(self, path: str) -> str:
+    def route_static_page(self, path: str) -> str | None:
+        """Chemin du fichier statique à servir, ou None si la ressource n'est pas publique."""
         if path == "/":
             return "/public.html"
         if is_admin_root_path(path):
             return "/login.html"
         if path == ADMIN_APP_PATH:
             return "/index.html"
-        return path
+        return path if is_public_static_path(path) else None
+
+    def serve_static(self, path: str, head_only: bool = False) -> None:
+        routed = self.route_static_page(path)
+        if routed is None:
+            self.send_error(HTTPStatus.NOT_FOUND)
+            return
+        self.path = routed
+        if head_only:
+            super().do_HEAD()
+        else:
+            super().do_GET()
+
+    def list_directory(self, path):
+        # Jamais de listing de dossier, même pour un dossier autorisé.
+        self.send_error(HTTPStatus.NOT_FOUND)
+        return None
 
     def redirect_authenticated_admin_root(self, path: str) -> bool:
         if is_admin_root_path(path) and self.is_authenticated():
@@ -1770,8 +1810,7 @@ class AppHandler(SimpleHTTPRequestHandler):
             return
         if self.redirect_admin_route(parsed.path):
             return
-        self.path = self.route_static_page(parsed.path)
-        super().do_HEAD()
+        self.serve_static(parsed.path, head_only=True)
 
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
@@ -1849,8 +1888,7 @@ class AppHandler(SimpleHTTPRequestHandler):
             return
         if self.redirect_admin_route(parsed.path):
             return
-        self.path = self.route_static_page(parsed.path)
-        super().do_GET()
+        self.serve_static(parsed.path)
 
     def do_POST(self) -> None:
         parsed = urlparse(self.path)

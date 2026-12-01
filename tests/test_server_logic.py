@@ -231,6 +231,15 @@ class AdminRoutingTests(unittest.TestCase):
         self.assertFalse(handler.redirect_authenticated_admin_root(ADMIN_APP_PATH))
         self.assertEqual(handler.route_static_page(ADMIN_APP_PATH), "/index.html")
 
+    def test_route_static_page_rejects_non_public_files(self):
+        handler = self.make_handler(authenticated=False)
+
+        for path in ("/data/reservations.sqlite3", "/.env", "/.git/config", "/gite/app.py", "/index.html", "/css/%2e%2e/server.py", "/css/"):
+            with self.subTest(path=path):
+                self.assertIsNone(handler.route_static_page(path))
+        self.assertEqual(handler.route_static_page("/css/base.css"), "/css/base.css")
+        self.assertEqual(handler.route_static_page("/js/public/app.js"), "/js/public/app.js")
+
     def test_unauthenticated_admin_app_redirects_to_login(self):
         handler = self.make_handler(authenticated=False)
 
