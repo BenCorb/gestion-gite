@@ -30,8 +30,10 @@ export function initializeReportControls(state, elements) {
   const currentYearValue = elements.reportYear.value;
   const fallbackMonthValue = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
 
+  // Always offer next year so future months stay reachable after December.
   const years = new Set([
     today.getFullYear(),
+    today.getFullYear() + 1,
     ...state.reservations.map((reservation) => parseIsoDate(reservation.arrivalDate).getFullYear()),
   ]);
 
