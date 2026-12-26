@@ -817,6 +817,12 @@ def fetch_booking_request_by_id(conn: sqlite3.Connection, request_id: str) -> di
     }
 
 
+def is_reachable_contact(contact: str) -> bool:
+    if re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", contact):
+        return True
+    return bool(re.fullmatch(r"[+\d\s().-]+", contact)) and len(re.sub(r"\D", "", contact)) >= 8
+
+
 def validate_booking_request(payload: dict, settings: dict, reservations: list[dict]) -> dict:
     room_id = str(payload.get("roomId", "")).strip()
     arrival_date = str(payload.get("arrivalDate", "")).strip()
@@ -843,6 +849,8 @@ def validate_booking_request(payload: dict, settings: dict, reservations: list[d
         raise ValueError("La chambre sélectionnée n'est pas disponible à la demande.")
     if not guest_name or not guest_contact:
         raise ValueError("Nom et contact sont requis pour envoyer une demande.")
+    if not is_reachable_contact(guest_contact):
+        raise ValueError("Indiquez un email ou un numéro de téléphone complet.")
     validate_date_range(arrival_date, departure_date)
     arrival = datetime.strptime(arrival_date, "%Y-%m-%d").date()
     if arrival < datetime.now().date():
