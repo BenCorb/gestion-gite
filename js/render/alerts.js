@@ -30,7 +30,7 @@ export function renderAlerts(state, elements) {
   const pendingRequests = (state.bookingRequests || []).filter((r) => r.status === "new");
 
   if (pendingRequests.length > 0) {
-    const firstNames = pendingRequests.slice(0, 2).map((r) => r.guestName || "Anonyme").join(" · ");
+    const firstNames = pendingRequests.slice(0, 2).map((r) => escapeHtml(r.guestName || "Anonyme")).join(" · ");
     alerts.push({
       tone: "accent",
       icon: "mail",

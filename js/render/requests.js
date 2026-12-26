@@ -12,12 +12,14 @@ import {
   getEntryTypeLabel,
   getReservationsByType,
   getRoomColorOptions,
+  getRoom,
   getRoomName,
   getRoomStyle,
   getStatusLabel,
   isDateInStay,
   matchesQuickFilter,
   parseIsoDate,
+  parseNightlyPrice,
   sumAmounts,
 } from "../utils.js";
 import { icon } from "../icons.js";
@@ -82,17 +84,61 @@ export function renderBookingRequests(ctx) {
       },
     )
     .join("");
+  const amountInput = elements.bookingRequestsList.querySelector("[data-request-amount]");
+  if (amountInput) {
+    // Le montant suit la chambre et les dates tant qu'il n'a pas été corrigé à la main.
+    let isEstimate = amountInput.value === estimateStayAmount(state, readDraftStay(amountInput, state));
+    amountInput.addEventListener("input", () => {
+      isEstimate = false;
+    });
+    amountInput
+      .closest("[data-request-edit-form]")
+      .querySelectorAll("[data-request-room-id], [data-request-arrival-date], [data-request-departure-date]")
+      .forEach((field) => {
+        field.addEventListener("change", () => {
+          if (isEstimate) amountInput.value = estimateStayAmount(state, readDraftStay(amountInput, state));
+        });
+      });
+  }
   elements.bookingRequestsList.querySelectorAll("[data-request-action]").forEach((button) => {
     button.addEventListener("click", () => actions.handleBookingRequestAction(button.dataset.requestId, button.dataset.requestAction));
   });
 }
 
+function readDraftStay(amountInput, state) {
+  const form = amountInput.closest("[data-request-edit-form]");
+  const request = state.bookingRequests.find((item) => item.id === form.dataset.requestEditForm);
+  const draft = { ...request, ...(state.requestDraftValues || {}) };
+  return {
+    roomId: form.querySelector("[data-request-room-id]")?.value || draft.roomId,
+    arrivalDate: form.querySelector("[data-request-arrival-date]")?.value || draft.arrivalDate,
+    departureDate: form.querySelector("[data-request-departure-date]")?.value || draft.departureDate,
+  };
+}
+
+// Montant proposé : nuits × prix de la chambre, vide si le prix n'est pas renseigné.
+export function estimateStayAmount(state, { roomId, arrivalDate, departureDate }) {
+  const price = parseNightlyPrice(getRoom(state, roomId)?.price);
+  const nights = calculateNights(arrivalDate, departureDate);
+  return price !== null && nights > 0 ? String(Math.round(price * nights * 100) / 100) : "";
+}
+
 function renderRequestDraftPanel(state, request) {
   const isEditMode = state.requestDraftMode === "edit";
+  const draft = {
+    roomId: request.roomId,
+    arrivalDate: request.arrivalDate,
+    departureDate: request.departureDate,
+    clientName: request.guestName,
+    clientContact: request.guestContact,
+    amount: estimateStayAmount(state, request),
+    comment: request.message || "",
+    ...(state.requestDraftValues || {}),
+  };
   const roomOptions = state.settings.rooms
     .map(
       (room) =>
-        `<option value="${room.id}" ${room.id === request.roomId ? "selected" : ""}>${escapeHtml(room.name)}</option>`,
+        `<option value="${room.id}" ${room.id === draft.roomId ? "selected" : ""}>${escapeHtml(room.name)}</option>`,
     )
     .join("");
 
@@ -101,7 +147,7 @@ function renderRequestDraftPanel(state, request) {
       <div class="request-decision-header">
         <div>
           <h4>Créer la réservation</h4>
-          <p>${escapeHtml(getRoomName(state, request.roomId))}, ${formatDate(request.arrivalDate)} au ${formatDate(request.departureDate)}</p>
+          <p>${escapeHtml(getRoomName(state, draft.roomId))}, ${formatDate(draft.arrivalDate)} au ${formatDate(draft.departureDate)}</p>
         </div>
         <button class="btn btn-secondary btn-sm" type="button" data-request-action="${isEditMode ? "prepare-accept" : "prepare-edit"}" data-request-id="${escapeHtml(request.id)}">
           ${isEditMode ? "Mode simple" : "Modifier les détails"}
@@ -116,29 +162,29 @@ function renderRequestDraftPanel(state, request) {
               </label>
               <label>
                 <span>Arrivée</span>
-                <input data-request-arrival-date type="date" value="${escapeHtml(request.arrivalDate)}" />
+                <input data-request-arrival-date type="date" value="${escapeHtml(draft.arrivalDate)}" />
               </label>
               <label>
                 <span>Départ</span>
-                <input data-request-departure-date type="date" value="${escapeHtml(request.departureDate)}" />
+                <input data-request-departure-date type="date" value="${escapeHtml(draft.departureDate)}" />
               </label>
               <label>
                 <span>Client</span>
-                <input data-request-client-name type="text" value="${escapeHtml(request.guestName)}" />
+                <input data-request-client-name type="text" value="${escapeHtml(draft.clientName)}" />
               </label>
               <label>
                 <span>Contact</span>
-                <input data-request-client-contact type="text" value="${escapeHtml(request.guestContact)}" />
+                <input data-request-client-contact type="text" value="${escapeHtml(draft.clientContact)}" />
               </label>`
             : ""
         }
         <label>
           <span>Montant</span>
-          <input data-request-amount type="number" min="0" step="0.01" value="0" />
+          <input data-request-amount type="number" min="0" step="0.01" value="${escapeHtml(draft.amount)}" />
         </label>
         <label class="full-width">
           <span>Commentaire réservation</span>
-          <textarea data-request-comment rows="2">${escapeHtml(request.message || "")}</textarea>
+          <textarea data-request-comment rows="2">${escapeHtml(draft.comment)}</textarea>
         </label>
       </div>
       <div class="request-action-row request-action-row-final">

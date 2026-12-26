@@ -241,3 +241,37 @@ export function getRoomColorOptions(selectedColor) {
       `<option value="${color.value}" ${color.value === selectedColor ? "selected" : ""}>${escapeHtml(color.label)}</option>`,
   ).join("");
 }
+
+export function parseNightlyPrice(value) {
+  if (typeof value === "number") {
+    return Number.isFinite(value) && value >= 0 ? value : null;
+  }
+
+  const raw = String(value ?? "").trim();
+  if (!raw) return null;
+
+  const numericText = raw.replace(/\s/g, "").replace(/[^\d,.-]/g, "");
+  if (!/\d/.test(numericText) || numericText.includes("-")) return null;
+
+  const hasComma = numericText.includes(",");
+  const hasDot = numericText.includes(".");
+  let normalized = numericText;
+
+  if (hasComma && hasDot) {
+    const decimalSeparator = numericText.lastIndexOf(",") > numericText.lastIndexOf(".") ? "," : ".";
+    const thousandsSeparator = decimalSeparator === "," ? "." : ",";
+    normalized = numericText.replaceAll(thousandsSeparator, "").replace(decimalSeparator, ".");
+  } else if (hasComma || hasDot) {
+    const separator = hasComma ? "," : ".";
+    const parts = numericText.split(separator);
+    if (parts.length === 2 && parts[1].length === 3 && parts[0].length <= 3) {
+      normalized = parts.join("");
+    } else {
+      const decimals = parts.pop();
+      normalized = `${parts.join("")}.${decimals}`;
+    }
+  }
+
+  const price = Number(normalized);
+  return Number.isFinite(price) && price >= 0 ? price : null;
+}

@@ -76,7 +76,17 @@ export function createActions(ctx) {
       const changed =
         (previousReservationsVersion && previousReservationsVersion !== payload.versions.reservationsVersion) ||
         (previousSettingsVersion && previousSettingsVersion !== payload.versions.settingsVersion);
-      setSettings(payload.settings);
+      const settingsChangedElsewhere = previousSettingsVersion !== payload.versions.settingsVersion;
+      const keepDraft =
+        settingsDirty &&
+        (!settingsChangedElsewhere ||
+          !window.confirm(
+            "Les paramètres ont été modifiés sur un autre appareil. Les charger et perdre vos modifications en cours ?",
+          ));
+      if (!keepDraft) {
+        setSettings(payload.settings);
+        settingsDirty = false;
+      }
       setReservations(payload.reservations);
       setBookingRequests(payload.bookingRequests);
       setVersions(payload.versions);
@@ -140,12 +150,12 @@ export function createActions(ctx) {
     elements.reportYear.addEventListener("change", rerender);
     elements.exportCsvButton.addEventListener("click", exportCsv);
     elements.settingsForm.addEventListener("submit", handleSettingsSubmit);
-    elements.settingsForm.addEventListener("input", () => {
-      settingsDirty = true;
-      refreshSeoPreviewFromForm();
-    });
-    elements.settingsForm.addEventListener("change", () => {
-      settingsDirty = true;
+    elements.settingsForm.addEventListener("input", handleSettingsEdit);
+    elements.settingsForm.addEventListener("change", handleSettingsEdit);
+    window.addEventListener("beforeunload", (event) => {
+      if (settingsDirty) {
+        event.preventDefault();
+      }
     });
     elements.seoPublishButton.addEventListener("click", () => {
       const isPublished = elements.seoPublishedInput.value === "true";
@@ -162,6 +172,16 @@ export function createActions(ctx) {
     elements.changePasswordButton.addEventListener("click", handlePasswordChange);
     elements.logoutButton.addEventListener("click", handleLogout);
     startAutoRefresh();
+  }
+
+  function handleSettingsEdit(event) {
+    // Mot de passe administrateur et fichiers ont leur propre traitement.
+    if ([elements.currentPasswordInput, elements.newPasswordInput].includes(event.target) || event.target.type === "file") {
+      return;
+    }
+    settingsDirty = true;
+    syncSettingsDraft();
+    refreshSeoPreviewFromForm();
   }
 
   function getNextQuickFilters(currentFilters, selectedFilter) {
@@ -417,9 +437,8 @@ export function createActions(ctx) {
     }
   }
 
-  async function handleSettingsSubmit(event) {
-    event.preventDefault();
-
+  // Contenu actuel du formulaire, lignes incomplètes comprises.
+  function readSettingsForm() {
     const rooms = [...elements.roomsEditor.querySelectorAll("[data-room-name]")]
       .map((input) => ({
         id: input.dataset.roomName,
@@ -437,31 +456,13 @@ export function createActions(ctx) {
         amenities: getRoomAmenityGroups(input.dataset.roomName).flatMap((group) => group.items),
         bookingLinks: getRoomBookingLinks(input.dataset.roomName),
         photos: JSON.parse(elements.roomsEditor.querySelector(`[data-room-photos="${input.dataset.roomName}"]`)?.value || "[]"),
-      }))
-      .filter((room) => room.name);
+      }));
 
-    const platforms = [...elements.platformsEditor.querySelectorAll("[data-platform-index]")]
-      .map((input) => input.value.trim())
-      .filter(Boolean);
+    const platforms = [...elements.platformsEditor.querySelectorAll("[data-platform-index]")].map((input) =>
+      input.value.trim(),
+    );
 
-    if (!rooms.length) {
-      showToast(elements, "Ajoutez au moins une chambre.", true);
-      return;
-    }
-    if (!platforms.length) {
-      showToast(elements, "Ajoutez au moins une plateforme.", true);
-      return;
-    }
-    if (hasDuplicates(rooms.map((room) => room.name.toLowerCase()))) {
-      showToast(elements, "Chaque chambre doit avoir un nom unique.", true);
-      return;
-    }
-    if (hasDuplicates(platforms.map((platform) => platform.toLowerCase()))) {
-      showToast(elements, "Chaque plateforme doit être unique.", true);
-      return;
-    }
-
-    const payload = {
+    return {
       propertyName: elements.propertyNameInput.value.trim(),
       description: state.settings.description || "",
       currency: elements.currencyInput.value.trim().toUpperCase(),
@@ -503,8 +504,56 @@ export function createActions(ctx) {
         smtpUser:     elements.smtpUserInput.value.trim(),
         smtpPassword: elements.smtpPasswordInput.value,
       },
-      _versions: state.versions,
     };
+  }
+
+  // Tout réaffichage repart de state.settings : y reporter la saisie évite de la perdre.
+  function syncSettingsDraft() {
+    const draft = readSettingsForm();
+    state.settings = {
+      ...state.settings,
+      ...draft,
+      notifications: { ...state.settings.notifications, ...draft.notifications },
+    };
+  }
+
+  async function handleSettingsSubmit(event) {
+    event.preventDefault();
+
+    const draft = readSettingsForm();
+    const rooms = draft.rooms
+      .map((room) => {
+        const amenityGroups = room.amenityGroups.filter((group) => group.name && group.items.length);
+        return {
+          ...room,
+          amenityGroups,
+          amenities: amenityGroups.flatMap((group) => group.items),
+          bookingLinks: room.bookingLinks
+            .filter((link) => link.url)
+            .map((link) => ({ ...link, label: link.label || "Réserver" })),
+        };
+      })
+      .filter((room) => room.name);
+    const platforms = draft.platforms.filter(Boolean);
+
+    if (!rooms.length) {
+      showToast(elements, "Ajoutez au moins une chambre.", true);
+      return;
+    }
+    if (!platforms.length) {
+      showToast(elements, "Ajoutez au moins une plateforme.", true);
+      return;
+    }
+    if (hasDuplicates(rooms.map((room) => room.name.toLowerCase()))) {
+      showToast(elements, "Chaque chambre doit avoir un nom unique.", true);
+      return;
+    }
+    if (hasDuplicates(platforms.map((platform) => platform.toLowerCase()))) {
+      showToast(elements, "Chaque plateforme doit être unique.", true);
+      return;
+    }
+
+    const payload = { ...draft, rooms, platforms, _versions: state.versions };
 
     try {
       const data = await saveSettingsPayload(payload);
@@ -547,6 +596,7 @@ export function createActions(ctx) {
       const payload = await readJsonFile(file);
       const data = await restoreBackup(payload);
       setSettings(data.settings);
+      settingsDirty = false;
       setReservations(data.reservations);
       setBookingRequests(data.bookingRequests || state.bookingRequests);
       setVersions(data.versions);
@@ -735,10 +785,9 @@ export function createActions(ctx) {
   function getRoomBookingLinks(roomId) {
     return [...elements.roomsEditor.querySelectorAll(`[data-booking-link-room="${roomId}"]`)]
       .map((row) => ({
-        label: row.querySelector("[data-booking-link-label]")?.value.trim() || "Réserver",
+        label: row.querySelector("[data-booking-link-label]")?.value.trim() || "",
         url: row.querySelector("[data-booking-link-url]")?.value.trim() || "",
-      }))
-      .filter((link) => link.url);
+      }));
   }
 
   function getRoomAmenityGroups(roomId) {
@@ -749,8 +798,7 @@ export function createActions(ctx) {
           .split(",")
           .map((item) => item.trim())
           .filter(Boolean),
-      }))
-      .filter((group) => group.name && group.items.length);
+      }));
   }
 
   function addRoomAmenityGroup(roomId) {
@@ -797,6 +845,8 @@ export function createActions(ctx) {
 
   async function handleBookingRequestAction(id, action) {
     if (action === "prepare-accept" || action === "prepare-edit") {
+      // Changer de mode redessine le panneau : garder ce qui a déjà été saisi.
+      state.requestDraftValues = state.requestDraftId === id ? readRequestDraftValues(id) : null;
       state.requestDraftId = id;
       state.requestDraftMode = action === "prepare-edit" ? "edit" : "quick";
       rerender();
@@ -806,8 +856,19 @@ export function createActions(ctx) {
     if (action === "cancel-draft") {
       state.requestDraftId = "";
       state.requestDraftMode = "quick";
+      state.requestDraftValues = null;
       rerender();
       return;
+    }
+
+    if (action === "reject") {
+      const request = state.bookingRequests.find((item) => item.id === id);
+      const stay = request
+        ? ` de ${request.guestName} (${formatDate(request.arrivalDate)} au ${formatDate(request.departureDate)})`
+        : "";
+      if (!window.confirm(`Refuser la demande${stay} ?`)) {
+        return;
+      }
     }
 
     try {
@@ -820,6 +881,7 @@ export function createActions(ctx) {
       setApiVersions(data.versions);
       state.requestDraftId = "";
       state.requestDraftMode = "quick";
+      state.requestDraftValues = null;
       rerender();
       showToast(elements, action === "accept" ? "Demande acceptée." : "Demande refusée.");
     } catch (error) {
@@ -827,21 +889,34 @@ export function createActions(ctx) {
     }
   }
 
-  function getEditedRequestReservation(id) {
+  function readRequestDraftValues(id) {
     const request = state.bookingRequests.find((item) => item.id === id);
     const form = elements.bookingRequestsList.querySelector(`[data-request-edit-form="${id}"]`);
     if (!form || !request) {
-      return undefined;
+      return null;
     }
-    return {
-      roomId: form.querySelector("[data-request-room-id]")?.value || request.roomId,
-      arrivalDate: form.querySelector("[data-request-arrival-date]")?.value || request.arrivalDate,
-      departureDate: form.querySelector("[data-request-departure-date]")?.value || request.departureDate,
-      clientName: form.querySelector("[data-request-client-name]")?.value.trim() || request.guestName,
-      clientContact: form.querySelector("[data-request-client-contact]")?.value.trim() || request.guestContact,
-      amount: Number(form.querySelector("[data-request-amount]")?.value || 0),
-      comment: form.querySelector("[data-request-comment]")?.value.trim() || request.message || "",
+    const previous = {
+      roomId: request.roomId,
+      arrivalDate: request.arrivalDate,
+      departureDate: request.departureDate,
+      clientName: request.guestName,
+      clientContact: request.guestContact,
+      ...(state.requestDraftValues || {}),
     };
+    return {
+      roomId: form.querySelector("[data-request-room-id]")?.value || previous.roomId,
+      arrivalDate: form.querySelector("[data-request-arrival-date]")?.value || previous.arrivalDate,
+      departureDate: form.querySelector("[data-request-departure-date]")?.value || previous.departureDate,
+      clientName: form.querySelector("[data-request-client-name]")?.value.trim() || previous.clientName,
+      clientContact: form.querySelector("[data-request-client-contact]")?.value.trim() || previous.clientContact,
+      amount: form.querySelector("[data-request-amount]")?.value ?? "",
+      comment: form.querySelector("[data-request-comment]")?.value.trim() ?? "",
+    };
+  }
+
+  function getEditedRequestReservation(id) {
+    const values = readRequestDraftValues(id);
+    return values ? { ...values, amount: Number(values.amount || 0) } : undefined;
   }
 
   async function handlePasswordChange() {

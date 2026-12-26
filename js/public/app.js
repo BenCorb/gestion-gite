@@ -1,4 +1,4 @@
-import { calculateNights, dateToIso, escapeHtml, formatCurrency, parseIsoDate, showToast } from "../utils.js";
+import { calculateNights, dateToIso, escapeHtml, formatCurrency, parseIsoDate, parseNightlyPrice, showToast } from "../utils.js";
 import { icon } from "../icons.js";
 import { BODY_FONTS, HEADING_FONTS, HERO_FALLBACK_GRADIENTS } from "./config.js";
 import { elements } from "./elements.js";
@@ -69,7 +69,8 @@ function bindEvents() {
 
 function handleDocumentClick(event) {
   if (!state.availabilityCalendar.isOpen) return;
-  if (event.target.closest("#availability-form")) return;
+  // Le clic sur un jour redessine la grille : event.target n'est déjà plus dans la page ici.
+  if (event.composedPath().includes(elements.availabilityForm)) return;
   closeAvailabilityCalendar();
 }
 
@@ -218,40 +219,6 @@ function setAvailabilityDateMinimums() {
   [elements.arrival, elements.departure].forEach((input) => {
     if (input) input.min = todayIso;
   });
-}
-
-function parseNightlyPrice(value) {
-  if (typeof value === "number") {
-    return Number.isFinite(value) && value >= 0 ? value : null;
-  }
-
-  const raw = String(value ?? "").trim();
-  if (!raw) return null;
-
-  const numericText = raw.replace(/\s/g, "").replace(/[^\d,.-]/g, "");
-  if (!/\d/.test(numericText) || numericText.includes("-")) return null;
-
-  const hasComma = numericText.includes(",");
-  const hasDot = numericText.includes(".");
-  let normalized = numericText;
-
-  if (hasComma && hasDot) {
-    const decimalSeparator = numericText.lastIndexOf(",") > numericText.lastIndexOf(".") ? "," : ".";
-    const thousandsSeparator = decimalSeparator === "," ? "." : ",";
-    normalized = numericText.replaceAll(thousandsSeparator, "").replace(decimalSeparator, ".");
-  } else if (hasComma || hasDot) {
-    const separator = hasComma ? "," : ".";
-    const parts = numericText.split(separator);
-    if (parts.length === 2 && parts[1].length === 3 && parts[0].length <= 3) {
-      normalized = parts.join("");
-    } else {
-      const decimals = parts.pop();
-      normalized = `${parts.join("")}.${decimals}`;
-    }
-  }
-
-  const price = Number(normalized);
-  return Number.isFinite(price) && price >= 0 ? price : null;
 }
 
 export function renderRooms() {
