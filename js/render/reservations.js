@@ -21,6 +21,7 @@ import {
   pluralize,
   sumAmounts,
 } from "../utils.js";
+import { updateGlide } from "../glide.js";
 import { icon } from "../icons.js";
 import { renderContactLinks } from "./stay-sheet.js";
 import { getBookingRequestStatusLabel, getReservationsForDate, sameDay, getReservationsForMonth, getReservationsForYear, getActiveReservations, getTotalNights, buildPlatformBreakdown, attachPhotoDragHandlers, createComparisonCard, renderBreakdownCard, renderPlatformCard, renderEmptyBreakdown, renderSimpleMetricCard, buildTopRooms, formatAverageNights } from "./report-utils.js";
@@ -51,7 +52,7 @@ export function renderReservationFormOptions(ctx) {
   elements.blockRoomsSelector.innerHTML = state.settings.rooms
     .map(
       (room) => `
-        <label class="checkbox-card">
+        <label class="checkbox-card" ${getRoomStyle(state, room.id)}>
           <input type="checkbox" value="${room.id}" ${selectedBlockRoomIds.includes(room.id) ? "checked" : ""} />
           <span>${escapeHtml(room.name)}</span>
         </label>
@@ -93,6 +94,7 @@ export function renderReservationsList(ctx) {
     button.classList.toggle("is-active", isActive);
     button.setAttribute("aria-pressed", String(isActive));
   });
+  updateGlide(elements.quickFiltersBar);
 
   elements.reservationsFocus.classList.toggle("is-hidden", !focus);
   elements.reservationsFocus.querySelector("span").textContent = focus?.label || "";

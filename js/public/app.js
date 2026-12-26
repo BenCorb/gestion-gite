@@ -1,5 +1,6 @@
 import { calculateNights, dateToIso, escapeHtml, formatCurrency, parseIsoDate, parseNightlyPrice, showToast } from "../utils.js";
 import { icon } from "../icons.js";
+import { attachSheetDrag } from "../sheet-drag.js";
 import { BODY_FONTS, HEADING_FONTS, HERO_FALLBACK_GRADIENTS } from "./config.js";
 import { elements } from "./elements.js";
 import { fetchJson } from "./api.js";
@@ -36,6 +37,7 @@ function bindEvents() {
   elements.amenitiesModal.addEventListener("click", (event) => {
     if (event.target === elements.amenitiesModal) closeAmenitiesModal();
   });
+  bindSheetDrag();
   document.addEventListener("click", handleDocumentClick);
   // Topnav scroll listener kept to add subtle elevation shadow once scrolled
   if (elements.topnav) {
@@ -790,6 +792,26 @@ export function closeModal() {
   elements.modal.querySelectorAll(".modal-sheet").forEach((s) => s.classList.remove("is-open"));
   unlockScroll();
   restoreFocus();
+}
+
+function bindSheetDrag() {
+  const smallScreen = window.matchMedia("(max-width: 1023px)");
+  const handle = ".modal-sheet-grabber, .modal-sheet-header";
+  attachSheetDrag({
+    sheet: elements.requestForm,
+    handle,
+    scroller: ".modal-sheet-body",
+    backdrop: elements.modal,
+    isEnabled: () => smallScreen.matches,
+    onClose: closeModal,
+  });
+  attachSheetDrag({
+    sheet: elements.amenitiesModal.querySelector(".modal-sheet"),
+    handle,
+    backdrop: elements.amenitiesModal,
+    isEnabled: () => smallScreen.matches,
+    onClose: closeAmenitiesModal,
+  });
 }
 
 function bindStepper() {

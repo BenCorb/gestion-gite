@@ -1,6 +1,12 @@
 export function cacheElements(elements) {
   elements.propertyTitle = document.getElementById("property-title");
   elements.syncStatus = document.getElementById("sync-status");
+  elements.phoneTitle = document.getElementById("phone-title");
+  elements.phoneTopbar = document.getElementById("admin-topbar");
+  elements.phoneTopbarTitle = document.getElementById("phone-topbar-title");
+  elements.phoneNewButton = document.getElementById("phone-new-button");
+  elements.phoneRefreshButton = document.getElementById("phone-refresh-button");
+  elements.phoneLogoutButton = document.getElementById("phone-logout-button");
   elements.refreshButton = document.getElementById("refresh-button");
   elements.headerLogoutButton = document.getElementById("header-logout-button");
   elements.topStats = document.getElementById("top-stats");
@@ -34,6 +40,7 @@ export function cacheElements(elements) {
   elements.reservationFilterRoom = document.getElementById("reservation-filter-room");
   elements.reservationSort = document.getElementById("reservation-sort");
   elements.reservationSearch = document.getElementById("reservation-search");
+  elements.quickFiltersBar = document.getElementById("quick-filters");
   elements.quickFilters = [...document.querySelectorAll(".filter-chip")];
   elements.calendarGrid = document.getElementById("calendar-grid");
   elements.calendarAgenda = document.getElementById("calendar-agenda");

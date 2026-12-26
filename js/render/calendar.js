@@ -1,3 +1,4 @@
+import { phoneLayout } from "../layout.js";
 import {
   dateToIso,
   escapeHtml,
@@ -11,6 +12,8 @@ import {
   parseIsoDate,
   pluralize,
 } from "../utils.js";
+import { getStaysTouchingDate, renderCalendarBands } from "./calendar-bands.js";
+import { renderPhoneTitle } from "./header.js";
 import { getReservationsForDate } from "./report-utils.js";
 import { openStaySheet } from "./stay-sheet.js";
 
@@ -24,7 +27,34 @@ export function renderCalendar(ctx) {
     year: "numeric",
   });
   const selectedDate = getSelectedCalendarDate(state, baseDate);
+  const usesBands = phoneLayout.matches;
+  renderPhoneTitle(state, elements);
 
+  elements.calendarGrid.className = usesBands ? "calendar-bands" : "calendar-grid";
+  elements.calendarGrid.innerHTML = usesBands ? renderCalendarBands(state, baseDate) : renderCalendarGrid(state, baseDate);
+  elements.calendarGrid.querySelectorAll("[data-calendar-date]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const clickedDate = parseIsoDate(button.dataset.calendarDate);
+      state.calendarSelectedDate = button.dataset.calendarDate;
+      state.calendarDate = new Date(clickedDate.getFullYear(), clickedDate.getMonth(), 1);
+      renderCalendar(ctx);
+      elements.calendarGrid.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+    });
+  });
+  if (elements.calendarAgenda) {
+    const selectedIso = dateToIso(selectedDate);
+    const entries = usesBands ? getStaysTouchingDate(state, selectedIso) : getReservationsForDate(state, selectedIso);
+    elements.calendarAgenda.innerHTML = renderCalendarAgenda(state, selectedDate, entries);
+    elements.calendarAgenda.querySelectorAll("[data-stay-id]").forEach((button) => {
+      button.addEventListener("click", () => openStaySheet(ctx, button.dataset.stayId));
+    });
+  }
+  elements.calendarLegend.innerHTML =
+    state.settings.rooms.map((room) => `<li ${getRoomStyle(state, room.id)}>${escapeHtml(room.name)}</li>`).join("") +
+    (usesBands ? `<li class="is-pending">En attente</li>` : "");
+}
+
+function renderCalendarGrid(state, baseDate) {
   const weekdays = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
   const cells = weekdays.map((weekday) => `<div class="calendar-weekday">${weekday}</div>`).join("");
 
@@ -78,25 +108,7 @@ export function renderCalendar(ctx) {
     `;
   }
 
-  elements.calendarGrid.innerHTML = html;
-  elements.calendarGrid.querySelectorAll("[data-calendar-date]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const clickedDate = parseIsoDate(button.dataset.calendarDate);
-      state.calendarSelectedDate = button.dataset.calendarDate;
-      state.calendarDate = new Date(clickedDate.getFullYear(), clickedDate.getMonth(), 1);
-      renderCalendar(ctx);
-      elements.calendarGrid.querySelector(".calendar-cell.selected")?.focus({ preventScroll: true });
-    });
-  });
-  if (elements.calendarAgenda) {
-    elements.calendarAgenda.innerHTML = renderCalendarAgenda(state, selectedDate);
-    elements.calendarAgenda.querySelectorAll("[data-stay-id]").forEach((button) => {
-      button.addEventListener("click", () => openStaySheet(ctx, button.dataset.stayId));
-    });
-  }
-  elements.calendarLegend.innerHTML = state.settings.rooms
-    .map((room) => `<li ${getRoomStyle(state, room.id)}>${escapeHtml(room.name)}</li>`)
-    .join("");
+  return html;
 }
 
 function renderCalendarCellEntry(state, reservation) {
@@ -125,10 +137,7 @@ function getSelectedCalendarDate(state, baseDate) {
   return selected;
 }
 
-function renderCalendarAgenda(state, selectedDate) {
-  const selectedIso = dateToIso(selectedDate);
-  const selectedEntries = getReservationsForDate(state, selectedIso);
-
+function renderCalendarAgenda(state, selectedDate, selectedEntries) {
   return `
     <section class="calendar-agenda-section calendar-day-detail">
       <div class="calendar-agenda-heading">

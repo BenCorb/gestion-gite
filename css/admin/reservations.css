@@ -246,12 +246,6 @@
   box-shadow: none;
   transition: background .15s ease;
 }
-.admin-body .filter-chip.chip.active,
-.admin-body .filter-chip.chip.is-active {
-  background: var(--ink);
-  color: #fff;
-  border-color: var(--ink);
-}
 
 /* Reservation cards — adapt legacy to new design */
 .reservation-list {
@@ -463,12 +457,21 @@
   background: var(--surface);
 }
 
-.chip.is-active,
-.admin-body .filter-chip.chip.active,
-.admin-body .filter-chip.chip.is-active {
+.chip.is-active {
   background: var(--ink);
   border-color: var(--ink);
   color: #fff;
+}
+
+/* Le fond du filtre actif est l'indicateur qui glisse, voir js/glide.js. */
+.admin-body .filter-chip.chip.is-active {
+  background: var(--surface);
+  color: #fff;
+}
+
+#quick-filters .glide-indicator {
+  border-radius: 8px;
+  background: var(--ink);
 }
 
 .reservation-list {

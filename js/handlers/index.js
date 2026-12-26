@@ -11,7 +11,11 @@ import {
   updateBookingRequest,
   uploadImage,
 } from "../api.js";
-import { initializeReportControls, renderApp, renderReservationFormOptions, renderSeoPanel, scrollPlanningToToday } from "../render.js";
+import { askConfirmation, isConfirmDialogOpen } from "../confirm-dialog.js";
+import { phoneLayout } from "../layout.js";
+import { createPhoneReservationForm } from "../phone-reservation-form.js";
+import { initializeReportControls, renderApp, renderPhoneTitle, renderReservationFormOptions, renderSeoPanel, scrollPlanningToToday } from "../render.js";
+import { attachSheetDrag } from "../sheet-drag.js";
 import {
   downloadTextFile,
   dateToIso,
@@ -43,6 +47,12 @@ export function createActions(ctx) {
   let reservationModalTrigger = null;
   let reservationModalCloseTimer = null;
   let reservationFormSnapshot = "";
+  const phoneReservationForm = createPhoneReservationForm({
+    elements,
+    state,
+    getSelectedBlockRoomIds,
+    onDatesChange: () => syncDepartureDate(),
+  });
 
   function setSettingsDirty(isDirty) {
     settingsDirty = isDirty;
@@ -140,6 +150,9 @@ export function createActions(ctx) {
     });
     window.addEventListener("hashchange", () => setActiveTab(getTabFromAddress()));
     bindMobileTabBar();
+    bindSheetDrag();
+    phoneLayout.addEventListener("change", handleLayoutChange);
+    handleLayoutChange();
     state.activeTab = getTabFromAddress();
 
     elements.quickFilters.forEach((button) => {
@@ -163,6 +176,15 @@ export function createActions(ctx) {
     elements.openReservationModalButton.addEventListener("click", (event) => {
       openReservationModal({ resetForm: true, trigger: event.currentTarget });
     });
+    elements.phoneNewButton.addEventListener("click", (event) => {
+      openReservationModal({
+        resetForm: true,
+        trigger: event.currentTarget,
+        arrivalDate: state.activeTab === "calendar" ? state.calendarSelectedDate : "",
+      });
+    });
+    elements.phoneRefreshButton.addEventListener("click", () => loadState("manual"));
+    elements.phoneLogoutButton.addEventListener("click", handleLogout);
     elements.closeReservationModalButton.addEventListener("click", () => closeReservationModal());
     elements.reservationModal.addEventListener("click", (event) => {
       if (event.target === elements.reservationModal) {
@@ -288,6 +310,9 @@ export function createActions(ctx) {
 
   async function handleReservationSubmit(event) {
     event.preventDefault();
+    if (phoneLayout.matches && !phoneReservationForm.validate()) {
+      return;
+    }
     const bookingType = elements.bookingType.value;
     const isBlock = bookingType === "block";
     const blockRoomIds = isBlock ? getSelectedBlockRoomIds() : [];
@@ -378,7 +403,7 @@ export function createActions(ctx) {
     elements.reservationGroupId.value = "";
     elements.formModeBadge.textContent = "Nouveau";
     elements.bookingType.value = "reservation";
-    elements.reservationStatus.value = "pending";
+    elements.reservationStatus.value = "confirmed";
     elements.cancellationFee.value = "0";
     renderReservationFormOptions({ ...ctx, actions });
     applyBookingTypeFormState("reservation");
@@ -402,19 +427,25 @@ export function createActions(ctx) {
 
   function readReservationFormSnapshot() {
     return JSON.stringify([
-      ...[...elements.reservationForm.elements].map((field) => (field.type === "checkbox" ? field.checked : field.value)),
+      ...[...elements.reservationForm.elements]
+        .filter((field) => field.type !== "button" && field.type !== "submit")
+        .map((field) => (field.type === "checkbox" ? field.checked : field.value)),
     ]);
   }
 
-  function openReservationModal({ resetForm = false, trigger = null } = {}) {
+  function openReservationModal({ resetForm = false, trigger = null, arrivalDate = "" } = {}) {
     window.clearTimeout(reservationModalCloseTimer);
     reservationModalTrigger = trigger || document.activeElement;
     if (resetForm) {
       resetReservationForm();
     }
-    reservationFormSnapshot = readReservationFormSnapshot();
     elements.reservationModal.classList.remove("is-visible");
     elements.reservationModal.classList.remove("is-hidden");
+    if (phoneLayout.matches) {
+      phoneReservationForm.open({ arrivalDate });
+      elements.reservationModal.querySelector(".modal-panel").scrollTop = 0;
+    }
+    reservationFormSnapshot = readReservationFormSnapshot();
     elements.reservationModal.setAttribute("aria-hidden", "false");
     document.documentElement.classList.add("modal-open");
     document.body.classList.add("modal-open");
@@ -422,19 +453,24 @@ export function createActions(ctx) {
     requestAnimationFrame(() => {
       elements.reservationModal.classList.add("is-visible");
       requestAnimationFrame(() => {
-        elements.bookingType.focus();
+        (phoneLayout.matches ? elements.reservationModal.querySelector(".modal-panel") : elements.bookingType).focus();
       });
     });
   }
 
-  function closeReservationModal({ force = false } = {}) {
-    if (!elements.reservationModal.classList.contains("is-visible")) {
+  async function closeReservationModal({ force = false } = {}) {
+    if (!elements.reservationModal.classList.contains("is-visible") || isConfirmDialogOpen()) {
       return;
     }
     if (
       !force &&
       readReservationFormSnapshot() !== reservationFormSnapshot &&
-      !window.confirm("Fermer sans enregistrer ? Votre saisie sera perdue.")
+      !(await askConfirmation({
+        title: "Abandonner cette saisie ?",
+        text: "Ce que vous avez rempli sera perdu.",
+        confirmLabel: "Abandonner",
+        cancelLabel: "Continuer la saisie",
+      }))
     ) {
       return;
     }
@@ -454,7 +490,7 @@ export function createActions(ctx) {
   }
 
   function handleReservationModalKeydown(event) {
-    if (elements.reservationModal.classList.contains("is-hidden")) {
+    if (elements.reservationModal.classList.contains("is-hidden") || isConfirmDialogOpen()) {
       return;
     }
     if (event.key === "Escape") {
@@ -1103,6 +1139,7 @@ export function createActions(ctx) {
         const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
         // Ignore le rebond élastique de Safari en haut et en bas de page.
         const scroll = Math.max(0, Math.min(window.scrollY, maxScroll));
+        elements.phoneTopbar.classList.toggle("is-scrolled", scroll > 34);
         if (Math.abs(scroll - lastScroll) < 6) {
           return;
         }
@@ -1113,7 +1150,7 @@ export function createActions(ctx) {
     );
 
     document.addEventListener("click", (event) => {
-      if (moreMenu.open && !moreMenu.contains(event.target)) {
+      if (moreMenu.open && (!moreMenu.contains(event.target) || event.target.closest(".admin-more-action"))) {
         moreMenu.open = false;
       }
     });
@@ -1122,6 +1159,38 @@ export function createActions(ctx) {
         moreMenu.open = false;
         moreMenu.querySelector("summary").focus();
       }
+    });
+  }
+
+  function handleLayoutChange() {
+    // Sur téléphone, les champs natifs sont masqués : les erreurs s'affichent dans le formulaire.
+    elements.reservationForm.noValidate = phoneLayout.matches;
+    if (state.settings) {
+      renderApp({ ...ctx, actions });
+    }
+  }
+
+  function bindSheetDrag() {
+    attachSheetDrag({
+      sheet: elements.reservationModal.querySelector(".modal-panel"),
+      handle: ".reservation-modal-heading, .modal-close-button",
+      backdrop: elements.reservationModal,
+      isEnabled: () => phoneLayout.matches,
+      onClose: () => closeReservationModal(),
+    });
+    attachSheetDrag({
+      sheet: elements.staySheet,
+      handle: ".stay-sheet-header",
+      backdrop: elements.staySheet,
+      isEnabled: () => phoneLayout.matches,
+      onClose: async (offset) => {
+        const animation = elements.staySheet.animate(
+          [{ transform: `translateY(${offset}px)` }, { transform: "translateY(100%)" }],
+          { duration: 200, easing: "ease-out" },
+        );
+        await animation.finished.catch(() => {});
+        elements.staySheet.close();
+      },
     });
   }
 
@@ -1154,7 +1223,9 @@ export function createActions(ctx) {
     document.querySelectorAll(".admin-mobile-more[open]").forEach((details) => {
       details.removeAttribute("open");
     });
+    renderPhoneTitle(state, elements);
     if (previousTab !== `tab-${tabName}`) {
+      elements.phoneTopbar.classList.remove("is-scrolled");
       tabBar?.classList.remove("is-compact");
       window.scrollTo({ top: 0, behavior: "instant" });
       if (tabName === "planning") {
@@ -1197,6 +1268,9 @@ export function createActions(ctx) {
     }
 
     applyCancellationFeeFormState({ clearWhenHidden: isBlock });
+    if (phoneLayout.matches && isReservationModalOpen()) {
+      phoneReservationForm.sync();
+    }
   }
 
   function applyCancellationFeeFormState({ clearWhenHidden = false } = {}) {

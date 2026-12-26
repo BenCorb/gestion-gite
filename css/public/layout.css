@@ -9,7 +9,7 @@
   inset: 0;
   display: block;
   padding: 0;
-  background: rgba(29, 24, 20, 0.45);
+  background: rgba(29, 24, 20, calc(0.45 * var(--sheet-dim, 1)));
   opacity: 0;
   pointer-events: none;
   z-index: 70;
@@ -49,6 +49,15 @@
   background: var(--rule-strong);
   border-radius: 4px;
   margin: 0 auto 16px;
+}
+
+/* Fermeture en glissant vers le bas */
+@media (max-width: 1023px) {
+  .modal-sheet-grabber,
+  .modal-sheet-header {
+    touch-action: none;
+  }
+  .modal-backdrop.is-dragging .modal-sheet { transition: none !important; }
 }
 
 #public-intro,
