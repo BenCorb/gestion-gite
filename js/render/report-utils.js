@@ -111,20 +111,59 @@ export function buildBookingOriginSplit(reservations) {
   };
 }
 
+// Nights are clipped to the calendar year, and blocked nights are not counted as available.
+export function buildRoomOccupancy(state, year) {
+  const yearStart = `${year}-01-01`;
+  const yearEnd = `${year + 1}-01-01`;
+  const countNightsInYear = (entries) =>
+    entries.reduce((sum, { arrivalDate, departureDate }) => {
+      const start = arrivalDate > yearStart ? arrivalDate : yearStart;
+      const end = departureDate < yearEnd ? departureDate : yearEnd;
+      return start < end ? sum + calculateNights(start, end) : sum;
+    }, 0);
+
+  const activeReservations = getActiveReservations(getReservationsByType(state, "reservation"));
+  const blocks = getReservationsByType(state, "block");
+  return state.settings.rooms.map((room) => {
+    const inRoom = (entry) => entry.roomId === room.id;
+    const occupiedNights = countNightsInYear(activeReservations.filter(inRoom));
+    const availableNights = calculateNights(yearStart, yearEnd) - countNightsInYear(blocks.filter(inRoom));
+    return {
+      room,
+      occupiedNights,
+      availableNights,
+      rate: availableNights ? (occupiedNights / availableNights) * 100 : 0,
+    };
+  });
+}
+
+export function buildCancellationSummary(reservations) {
+  const cancelled = reservations.filter((reservation) => reservation.status === "cancelled");
+  return {
+    count: cancelled.length,
+    rate: reservations.length ? (cancelled.length / reservations.length) * 100 : 0,
+    fees: sumRecognizedRevenue(cancelled),
+    amount: cancelled.reduce((sum, reservation) => sum + Number(reservation.amount || 0), 0),
+  };
+}
+
+export function formatPercent(value) {
+  return `${value.toFixed(1).replace(".", ",")} %`;
+}
+
 export function renderBookingOriginSplit(state, { direct, platforms }) {
   const metrics = [
     { label: "Réservations", key: "count", format: String },
     { label: "Nuits", key: "nights", format: String },
     { label: "CA prévu", key: "revenue", format: (value) => formatCurrency(state, value) },
   ];
-  const formatShare = (share) => `${share.toFixed(1).replace(".", ",")} %`;
 
   const rows = metrics.map(({ label, key, format }) => {
     const total = direct[key] + platforms[key];
     const directShare = total ? (direct[key] / total) * 100 : 0;
     const platformShare = total ? 100 - directShare : 0;
-    const directText = `${formatShare(directShare)} · ${format(direct[key])}`;
-    const platformText = `${formatShare(platformShare)} · ${format(platforms[key])}`;
+    const directText = `${formatPercent(directShare)} · ${format(direct[key])}`;
+    const platformText = `${formatPercent(platformShare)} · ${format(platforms[key])}`;
     return `
       <div class="origin-split-row">
         <span class="origin-split-label">${label}</span>

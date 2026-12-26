@@ -22,7 +22,7 @@ import {
   sumRecognizedRevenue,
 } from "../utils.js";
 import { icon } from "../icons.js";
-import { getBookingRequestStatusLabel, getReservationsForDate, sameDay, getReservationsForMonth, getReservationsForYear, getActiveReservations, getTotalNights, buildPlatformBreakdown, buildBookingOriginSplit, renderBookingOriginSplit, attachPhotoDragHandlers, createComparisonCard, renderBreakdownCard, renderPlatformCard, renderEmptyBreakdown, renderSimpleMetricCard, buildTopRooms, formatAverageNights } from "./report-utils.js";
+import { getBookingRequestStatusLabel, getReservationsForDate, sameDay, getReservationsForMonth, getReservationsForYear, getActiveReservations, getTotalNights, buildPlatformBreakdown, buildBookingOriginSplit, buildRoomOccupancy, buildCancellationSummary, formatPercent, renderBookingOriginSplit, attachPhotoDragHandlers, createComparisonCard, renderBreakdownCard, renderPlatformCard, renderEmptyBreakdown, renderSimpleMetricCard, buildTopRooms, formatAverageNights } from "./report-utils.js";
 
 export function initializeReportControls(state, elements) {
   const today = new Date();
@@ -198,6 +198,42 @@ function renderYearlyReport(state, elements) {
       `,
     )
     .join("");
+
+  const previousReservations = getReservationsForYear(state, year - 1);
+  const previousActiveReservations = getActiveReservations(previousReservations);
+  elements.yearlyComparison.innerHTML = previousReservations.length
+    ? [
+        createComparisonCard("Réservations", activeReservations.length, previousActiveReservations.length, "réservation(s)"),
+        createComparisonCard("Nuits", totalNights, getTotalNights(previousActiveReservations), "nuit(s)"),
+        createComparisonCard(
+          "CA prévu",
+          totalRevenue,
+          sumRecognizedRevenue(previousReservations),
+          state.settings.currency,
+          true,
+          state,
+        ),
+      ].map(renderBreakdownCard).join("")
+    : renderEmptyBreakdown(`Aucune réservation en ${year - 1}.`);
+
+  const platformBreakdown = buildPlatformBreakdown(state, reservations, totalRevenue);
+  elements.yearlyPlatformBreakdown.innerHTML = platformBreakdown.length
+    ? platformBreakdown.map((item) => renderPlatformCard(state, item)).join("")
+    : renderEmptyBreakdown("Aucune plateforme active cette année.");
+
+  elements.yearlyOccupancy.innerHTML = buildRoomOccupancy(state, year)
+    .map(({ room, occupiedNights, availableNights, rate }) =>
+      renderSimpleMetricCard(room.name, formatPercent(rate), `${occupiedNights} nuit(s) sur ${availableNights} disponibles`),
+    )
+    .join("");
+
+  const cancellations = buildCancellationSummary(reservations);
+  elements.yearlyCancellations.innerHTML = cancellations.count
+    ? [
+        renderSimpleMetricCard("Réservations annulées", String(cancellations.count), `${formatPercent(cancellations.rate)} des réservations`),
+        renderSimpleMetricCard("Frais encaissés", formatCurrency(state, cancellations.fees), `sur ${formatCurrency(state, cancellations.amount)} annulés`),
+      ].join("")
+    : renderEmptyBreakdown("Aucune annulation cette année.");
 
   elements.yearlyBookingOrigin.innerHTML = reservations.length
     ? renderBookingOriginSplit(state, buildBookingOriginSplit(reservations))
