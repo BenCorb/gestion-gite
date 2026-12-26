@@ -12,14 +12,14 @@
   /* ── Ink (texte) ──────────────────────────────────────────────────── */
   --ink:          #1d1814;
   --ink-2:        #5d5346;
-  --ink-3:        #98907e;
+  --ink-3:        #6f6757;
 
   /* ── Structure ────────────────────────────────────────────────────── */
   --rule:         rgba(29, 24, 20, 0.08);
   --rule-strong:  rgba(29, 24, 20, 0.16);
 
   /* ── Accent — terre cuite (palette vignes par défaut) ────────────── */
-  --accent:        #b06d3d;
+  --accent:        #a05e30;
   --accent-deep:   #8b5128;
   --accent-soft:   #f1e0cc;
   --accent-tint:   #f7ead9;
@@ -88,10 +88,10 @@
   --accent-soft: #e6cdb2; --accent-tint: #f1e3d3;
 }
 [data-palette="sauge"] {
-  --accent: #7a9572; --accent-deep: #566f50;
+  --accent: #5a7453; --accent-deep: #4b6245;
   --accent-soft: #d6e0cf; --accent-tint: #e9efe5;
 }
 [data-palette="lin"] {
-  --accent: #a37d4e; --accent-deep: #7a5a35;
+  --accent: #8a6638; --accent-deep: #6e4f2c;
   --accent-soft: #e7d4b6; --accent-tint: #f3e8d6;
 }

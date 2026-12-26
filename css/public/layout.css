@@ -277,8 +277,8 @@ html { scroll-behavior: smooth; }
   border: none;
   background: var(--accent);
   color: #fff;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border-radius: 999px;
   display: flex;
@@ -433,11 +433,11 @@ html { scroll-behavior: smooth; }
 /* Sub-mobile fallback : ultra-compact paddings */
 @media (max-width: 419px) {
   .availability-card { padding: 4px; }
-  .availability-cell { padding: 0 10px; gap: 8px; min-height: 40px; }
+  .availability-cell { padding: 0 10px; gap: 8px; min-height: 44px; }
   .availability-cell-icon { width: 16px; height: 16px; }
   .availability-cell-value { font-size: 13px; line-height: 1; }
   .availability-divider { margin: 2px 0; }
-  .availability-submit { width: 40px; height: 40px; margin-left: 2px; }
+  .availability-submit { width: 44px; height: 44px; margin-left: 2px; }
   .availability-calendar {
     top: calc(100% + 36px);
     width: min(360px, calc(100vw - 20px));

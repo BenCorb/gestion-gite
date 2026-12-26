@@ -218,10 +218,6 @@
     align-items: stretch;
   }
 
-  .admin-body .reservation-card {
-    padding: 14px;
-  }
-
   .admin-body .reservation-card h3 {
     font-size: 1.2rem;
   }
@@ -925,5 +921,37 @@ details[open] > .settings-summary .icon {
     padding: 6px 0 0;
     border-top: none;
     background: transparent;
+  }
+}
+
+.admin-body .checkbox-card {
+  min-height: 44px;
+}
+
+.admin-body .checkbox-card input {
+  width: 20px;
+  min-height: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.admin-body #reservation-modal .modal-close-button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.admin-body #reservation-modal #reservation-form :is(input:not([type="checkbox"]), select, textarea) {
+  min-height: 44px;
+  font-size: 16px;
+}
+
+@media (max-width: 780px) {
+  .admin-body #reservation-modal #reservation-form :is(select, input[type="date"]) {
+    height: 44px;
+  }
+
+  .admin-body :is(.primary-button, .secondary-button, .danger-button) {
+    min-height: 44px;
   }
 }

@@ -460,11 +460,13 @@
   display: flex;
   flex-direction: column;
   transform: translateX(100%);
-  transition: transform .3s cubic-bezier(.4,0,.2,1), opacity .25s ease;
+  transition: transform .3s cubic-bezier(.4,0,.2,1), opacity .25s ease, visibility .3s;
   opacity: 0;
   pointer-events: none;
+  visibility: hidden;
 }
 .confirmation-overlay.is-visible {
+  visibility: visible;
   transform: translateX(0);
   opacity: 1;
   pointer-events: auto;
@@ -996,3 +998,18 @@ body.modal-open .public-topnav {
     height: 190px;
   }
 }
+
+/* Liens assez grands pour le doigt */
+.public-topnav {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 4px);
+  padding-bottom: 4px;
+}
+.public-topnav-links a,
+.public-footer-links a,
+.public-contact a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.public-footer-links { margin-top: 0; font-size: 14px; }
+#request-modal .field-input { min-height: 44px; }
