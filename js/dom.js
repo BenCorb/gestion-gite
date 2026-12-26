@@ -51,6 +51,11 @@ export function cacheElements(elements) {
   elements.monthlyPlatformBreakdown = document.getElementById("monthly-platform-breakdown");
   elements.monthlyRoomBreakdown = document.getElementById("monthly-room-breakdown");
   elements.yearlyStats = document.getElementById("yearly-stats");
+  elements.yearlyComparison = document.getElementById("yearly-comparison");
+  elements.yearlyPlatformBreakdown = document.getElementById("yearly-platform-breakdown");
+  elements.yearlyOccupancy = document.getElementById("yearly-occupancy");
+  elements.yearlyCancellations = document.getElementById("yearly-cancellations");
+  elements.yearlyBookingOrigin = document.getElementById("yearly-booking-origin");
   elements.yearlyRoomInsights = document.getElementById("yearly-room-insights");
   elements.yearlyTableBody = document.getElementById("yearly-table-body");
   elements.exportCsvButton = document.getElementById("export-csv-button");

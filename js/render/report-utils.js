@@ -89,6 +89,107 @@ export function buildPlatformBreakdown(state, reservations, totalRevenue) {
     .sort((a, b) => b.revenue - a.revenue);
 }
 
+// Must match DIRECT_BOOKING_PLATFORM in gite/app.py, which compares it case-insensitively.
+const DIRECT_BOOKING_PLATFORM = "Réservation directe";
+
+export function isDirectBooking(reservation) {
+  return String(reservation.platform ?? "").trim().toLowerCase() === DIRECT_BOOKING_PLATFORM.toLowerCase();
+}
+
+export function buildBookingOriginSplit(reservations) {
+  const summarize = (items) => {
+    const activeItems = getActiveReservations(items);
+    return {
+      count: activeItems.length,
+      nights: getTotalNights(activeItems),
+      revenue: sumRecognizedRevenue(items),
+    };
+  };
+  return {
+    direct: summarize(reservations.filter(isDirectBooking)),
+    platforms: summarize(reservations.filter((reservation) => !isDirectBooking(reservation))),
+  };
+}
+
+// Nights are clipped to the calendar year, and blocked nights are not counted as available.
+export function buildRoomOccupancy(state, year) {
+  const yearStart = `${year}-01-01`;
+  const yearEnd = `${year + 1}-01-01`;
+  const countNightsInYear = (entries) =>
+    entries.reduce((sum, { arrivalDate, departureDate }) => {
+      const start = arrivalDate > yearStart ? arrivalDate : yearStart;
+      const end = departureDate < yearEnd ? departureDate : yearEnd;
+      return start < end ? sum + calculateNights(start, end) : sum;
+    }, 0);
+
+  const activeReservations = getActiveReservations(getReservationsByType(state, "reservation"));
+  const blocks = getReservationsByType(state, "block");
+  return state.settings.rooms.map((room) => {
+    const inRoom = (entry) => entry.roomId === room.id;
+    const occupiedNights = countNightsInYear(activeReservations.filter(inRoom));
+    const availableNights = calculateNights(yearStart, yearEnd) - countNightsInYear(blocks.filter(inRoom));
+    return {
+      room,
+      occupiedNights,
+      availableNights,
+      rate: availableNights ? (occupiedNights / availableNights) * 100 : 0,
+    };
+  });
+}
+
+export function buildCancellationSummary(reservations) {
+  const cancelled = reservations.filter((reservation) => reservation.status === "cancelled");
+  return {
+    count: cancelled.length,
+    rate: reservations.length ? (cancelled.length / reservations.length) * 100 : 0,
+    fees: sumRecognizedRevenue(cancelled),
+    amount: cancelled.reduce((sum, reservation) => sum + Number(reservation.amount || 0), 0),
+  };
+}
+
+export function formatPercent(value) {
+  return `${value.toFixed(1).replace(".", ",")} %`;
+}
+
+export function renderBookingOriginSplit(state, { direct, platforms }) {
+  const metrics = [
+    { label: "Réservations", key: "count", format: String },
+    { label: "Nuits", key: "nights", format: String },
+    { label: "CA prévu", key: "revenue", format: (value) => formatCurrency(state, value) },
+  ];
+
+  const rows = metrics.map(({ label, key, format }) => {
+    const total = direct[key] + platforms[key];
+    const directShare = total ? (direct[key] / total) * 100 : 0;
+    const platformShare = total ? 100 - directShare : 0;
+    const directText = `${formatPercent(directShare)} · ${format(direct[key])}`;
+    const platformText = `${formatPercent(platformShare)} · ${format(platforms[key])}`;
+    return `
+      <div class="origin-split-row">
+        <span class="origin-split-label">${label}</span>
+        <div class="origin-split-bar" aria-hidden="true">
+          ${directShare > 0 ? `<span class="origin-split-direct" style="flex-grow: ${directShare}" title="Direct : ${escapeHtml(directText)}"></span>` : ""}
+          ${platformShare > 0 ? `<span class="origin-split-platforms" style="flex-grow: ${platformShare}" title="Plateformes : ${escapeHtml(platformText)}"></span>` : ""}
+        </div>
+        <div class="origin-split-values">
+          <span><span class="sr-only">Direct : </span>${escapeHtml(directText)}</span>
+          <span><span class="sr-only">Plateformes : </span>${escapeHtml(platformText)}</span>
+        </div>
+      </div>
+    `;
+  });
+
+  return `
+    <div class="breakdown-card origin-split">
+      <div class="origin-split-legend" aria-hidden="true">
+        <span><i class="origin-split-direct"></i>Direct</span>
+        <span>Plateformes<i class="origin-split-platforms"></i></span>
+      </div>
+      ${rows.join("")}
+    </div>
+  `;
+}
+
 export function attachPhotoDragHandlers(container, type, actions) {
   let draggedIndex = null;
   let draggedRoomId = null;
