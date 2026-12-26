@@ -122,9 +122,8 @@
 }
 
 @media (max-width: 780px) {
-  html,
   .admin-body {
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   .admin-body .panel-heading,
@@ -264,10 +263,6 @@
     align-self: stretch;
   }
 
-  .admin-body .planning-grid {
-    min-width: max(920px, var(--planning-min-width, 980px));
-  }
-
   .admin-body .breakdown-grid {
     grid-template-columns: 1fr;
     gap: 10px;
@@ -294,7 +289,7 @@
   .admin-body .toast {
     left: 12px;
     right: 12px;
-    bottom: 12px;
+    bottom: calc(var(--admin-nav-height) + 12px);
     max-width: none;
   }
 }
@@ -326,9 +321,6 @@
     gap: 8px;
   }
 
-  .admin-body .planning-grid {
-    min-width: max(880px, var(--planning-min-width, 930px));
-  }
 }
 
 .settings-card {
@@ -393,23 +385,139 @@
   line-height: 1.45;
 }
 
-/* Override legacy .settings-section + .panel for the redesigned card */
-#tab-settings .settings-section {
-  margin-top: 18px;
-  padding-top: 18px;
-  border-top: 1px solid var(--rule);
+/* Rubriques repliables */
+.settings-section {
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
 }
-#tab-settings .settings-section > .section-header {
+
+.settings-section > :not(summary) {
+  margin-left: 16px;
+  margin-right: 16px;
+}
+
+.settings-section > :last-child {
+  margin-bottom: 16px;
+}
+
+.settings-section > .stack-list + button {
+  margin-top: 12px;
+}
+
+.settings-summary {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 16px;
+  cursor: pointer;
+  list-style: none;
 }
-#tab-settings .settings-section h3 {
-  margin: 0;
-  font-size: 15px;
+
+.settings-summary::-webkit-details-marker {
+  display: none;
+}
+
+.settings-summary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+  border-radius: 8px;
+}
+
+.settings-summary .icon {
+  flex-shrink: 0;
+  color: var(--ink-2);
+  transition: transform 0.18s ease;
+}
+
+details[open] > .settings-summary .icon {
+  transform: rotate(180deg);
+}
+
+#tab-settings .settings-summary h3 {
+  font-size: 16px;
+}
+
+.admin-body .nested-settings-section {
+  border: 0;
+  background: var(--paper);
+}
+
+.admin-body .nested-settings-section > * {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.admin-body .room-editor {
+  display: block;
+  padding: 0;
+  box-shadow: none;
+}
+
+.room-editor > :not(summary) {
+  margin: 0 16px 16px;
+}
+
+.room-editor-main {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.admin-body .room-editor-name {
   font-weight: 700;
-  color: var(--ink);
+}
+
+.room-editor-name::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: var(--room-color);
+}
+
+.settings-save-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  padding: 12px 0;
+  border-top: 1px solid var(--rule);
+  background: var(--surface);
+}
+
+.settings-save-bar span {
+  color: var(--pending-deep);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.settings-save-bar span:empty {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .settings-save-bar {
+    bottom: var(--admin-nav-height);
+  }
+}
+
+@media (max-width: 780px) {
+  .room-editor-main {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-save-bar .primary-button {
+    width: 100%;
+  }
 }
 
 /* ════════════════════════════════════════════════════════════════════════

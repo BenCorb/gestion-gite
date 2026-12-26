@@ -8,6 +8,7 @@ import { renderReservationFormOptions, renderReservationsList } from "./reservat
 import { renderSeoPanel, renderSettingsForm } from "./settings.js";
 
 export { initializeReportControls } from "./reports.js";
+export { scrollPlanningToToday } from "./planning.js";
 export { renderReservationFormOptions } from "./reservations.js";
 export { renderSeoPanel } from "./settings.js";
 
@@ -15,12 +16,12 @@ export function renderApp(ctx) {
   renderHeader(ctx.state, ctx.elements);
   renderTabBadges(ctx.state);
   renderTopStats(ctx.state, ctx.elements);
-  renderAlerts(ctx.state, ctx.elements);
+  renderAlerts(ctx);
   renderReservationFormOptions(ctx);
   ctx.actions.applyBookingTypeFormState(ctx.elements.bookingType.value || "reservation");
   renderReservationsList(ctx);
-  renderCalendar(ctx.state, ctx.elements);
-  renderPlanning(ctx.state, ctx.elements);
+  renderCalendar(ctx);
+  renderPlanning(ctx);
   renderReports(ctx.state, ctx.elements);
   renderBookingRequests(ctx);
   renderSettingsForm(ctx);

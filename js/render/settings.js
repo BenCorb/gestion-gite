@@ -151,15 +151,32 @@ export function renderSettingsForm(ctx) {
     .join("");
   attachPhotoDragHandlers(elements.siteGitePhotosPreview, "gite", actions);
 
+  const previousRooms = [...elements.roomsEditor.querySelectorAll("[data-room-editor]")];
+  const knownRoomIds = previousRooms.map((editor) => editor.dataset.roomEditor);
+  const openRoomIds = previousRooms.filter((editor) => editor.open).map((editor) => editor.dataset.roomEditor);
+  // Une chambre qui vient d'être ajoutée s'ouvre directement.
+  const isRoomOpen = (room) =>
+    openRoomIds.includes(room.id) || (previousRooms.length > 0 && !knownRoomIds.includes(room.id));
+
   elements.roomsEditor.innerHTML = state.settings.rooms
     .map(
       (room) => `
-        <div class="room-editor">
-          <div class="inline-editor">
-            <input type="text" data-room-name="${room.id}" value="${escapeHtml(room.name)}" />
-            <select class="color-select" data-room-color="${room.id}">
-              ${getRoomColorOptions(room.color)}
-            </select>
+        <details class="room-editor" data-room-editor="${room.id}" ${isRoomOpen(room) ? "open" : ""}>
+          <summary class="settings-summary">
+            <span class="room-editor-name" ${getRoomStyle(state, room.id)}>${escapeHtml(room.name)}</span>
+            ${icon("chevronDown", 18)}
+          </summary>
+          <div class="room-editor-main">
+            <label>
+              <span>Nom de la chambre</span>
+              <input type="text" data-room-name="${room.id}" value="${escapeHtml(room.name)}" />
+            </label>
+            <label>
+              <span>Couleur</span>
+              <select class="color-select" data-room-color="${room.id}">
+                ${getRoomColorOptions(room.color)}
+              </select>
+            </label>
             <label class="checkbox-card compact-checkbox">
               <input type="checkbox" data-room-visible="${room.id}" ${room.publicVisible !== false ? "checked" : ""} />
               <span>Visible vitrine</span>
@@ -168,7 +185,6 @@ export function renderSettingsForm(ctx) {
               <input type="checkbox" data-room-booking-requests="${room.id}" ${room.bookingRequestsEnabled !== false ? "checked" : ""} />
               <span>Demandes directes</span>
             </label>
-            <button class="danger-button" type="button" data-delete-room="${room.id}">Supprimer</button>
           </div>
           <div class="form-grid">
             <label>
@@ -242,8 +258,9 @@ export function renderSettingsForm(ctx) {
                 )
                 .join("")}
             </div>
+            <button class="danger-button full-width" type="button" data-delete-room="${room.id}">Supprimer cette chambre</button>
           </div>
-        </div>
+        </details>
       `,
     )
     .join("");

@@ -20,9 +20,11 @@ import {
   matchesQuickFilter,
   parseIsoDate,
   parseNightlyPrice,
+  pluralize,
   sumAmounts,
 } from "../utils.js";
 import { icon } from "../icons.js";
+import { renderContactLinks } from "./stay-sheet.js";
 import { getBookingRequestStatusLabel, getReservationsForDate, sameDay, getReservationsForMonth, getReservationsForYear, getActiveReservations, getTotalNights, buildPlatformBreakdown, attachPhotoDragHandlers, createComparisonCard, renderBreakdownCard, renderPlatformCard, renderEmptyBreakdown, renderSimpleMetricCard, buildTopRooms, formatAverageNights } from "./report-utils.js";
 
 export function renderBookingRequests(ctx) {
@@ -50,16 +52,17 @@ export function renderBookingRequests(ctx) {
                   <span>${formatDate(request.arrivalDate)} au ${formatDate(request.departureDate)}</span>
                 </div>
               </div>
-              <span class="request-guest-count">${request.guestCount} voyageur(s)</span>
+              <span class="request-guest-count">${pluralize(request.guestCount, "voyageur")}</span>
             </header>
             <div class="request-summary-grid">
               <div>
                 <strong>Séjour</strong>
-                <span>${calculateNights(request.arrivalDate, request.departureDate)} nuit(s)</span>
+                <span>${pluralize(calculateNights(request.arrivalDate, request.departureDate), "nuit")}</span>
               </div>
               <div>
                 <strong>Contact</strong>
                 <span>${escapeHtml(request.guestContact)}</span>
+                ${renderContactLinks(request.guestContact, request.guestName)}
               </div>
               <div>
                 <strong>Créée</strong>

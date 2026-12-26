@@ -146,149 +146,28 @@
             <label class="reservations-sort">
               <span class="field-label">Tri</span>
               <select id="reservation-sort" class="field-select">
-                <option value="created-desc" selected>Ajout décroissant</option>
-                <option value="created-asc">Ajout croissant</option>
-                <option value="arrival-asc">Arrivée croissante</option>
-                <option value="arrival-desc">Arrivée décroissante</option>
+                <option value="arrival-asc">Prochaines arrivées</option>
+                <option value="arrival-desc">Dernières arrivées</option>
+                <option value="created-desc">Derniers ajouts</option>
+                <option value="created-asc">Premiers ajouts</option>
               </select>
             </label>
           </div>
           <div class="chips" id="quick-filters">
             <button class="chip filter-chip" data-filter="all" type="button" aria-pressed="true">Tout</button>
             <button class="chip filter-chip" data-filter="today" type="button" aria-pressed="false">Aujourd'hui</button>
-            <button class="chip filter-chip" data-filter="upcoming" type="button" aria-pressed="false">À venir</button>
+            <button class="chip filter-chip" data-filter="upcoming" type="button" aria-pressed="false">En cours et à venir</button>
             <button class="chip filter-chip" data-filter="month" type="button" aria-pressed="false">Ce mois</button>
             <button class="chip filter-chip" data-filter="pending" type="button" aria-pressed="false">En attente</button>
             <button class="chip filter-chip" data-filter="to-pay" type="button" aria-pressed="false">À payer</button>
             <button class="chip filter-chip" data-filter="paid" type="button" aria-pressed="false">Payées</button>
             <button class="chip filter-chip" data-filter="blocks" type="button" aria-pressed="false">Blocages</button>
           </div>
-          <div id="reservations-list" class="reservation-list empty-state-host"></div>
-
-          <div
-            class="modal-backdrop reservation-modal is-hidden"
-            id="reservation-modal"
-            aria-hidden="true"
-          >
-            <article
-              class="modal-panel reservation-modal-panel"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="reservation-modal-title"
-            >
-              <button class="modal-close-button" id="close-reservation-modal-button" type="button" aria-label="Fermer">
-                ×
-              </button>
-              <div class="panel-heading reservation-modal-heading">
-                <div>
-                  <h2 id="reservation-modal-title">Réservation</h2>
-                  <p>Ajoutez, modifiez et vérifiez les séjours chambre par chambre.</p>
-                </div>
-                <span class="badge" id="form-mode-badge">Nouveau</span>
-              </div>
-
-              <form id="reservation-form" class="form-grid">
-                <input type="hidden" id="reservation-id" />
-                <input type="hidden" id="reservation-group-id" />
-
-                <label>
-                  <span>Type</span>
-                  <select id="booking-type" name="bookingType" required>
-                    <option value="reservation">Réservation</option>
-                    <option value="block">Blocage</option>
-                  </select>
-                </label>
-
-                <label>
-                  <span>Chambre</span>
-                  <select id="room-id" name="roomId" required></select>
-                </label>
-
-                <label class="full-width block-only-field is-hidden">
-                  <span>Titre du blocage</span>
-                  <input id="block-title" name="blockTitle" type="text" placeholder="Travaux piscine" />
-                </label>
-
-                <div class="full-width block-only-field is-hidden">
-                  <span class="field-label">Chambres à bloquer</span>
-                  <div id="block-rooms-selector" class="checkbox-grid"></div>
-                </div>
-
-                <label>
-                  <span>Date d'arrivée</span>
-                  <input id="arrival-date" name="arrivalDate" type="date" required />
-                </label>
-
-                <label>
-                  <span>Date de départ</span>
-                  <input id="departure-date" name="departureDate" type="date" required />
-                </label>
-
-                <label class="reservation-only-field">
-                  <span>Nom du client</span>
-                  <input id="client-name" name="clientName" type="text" required />
-                </label>
-
-                <label class="reservation-only-field">
-                  <span>Contact client</span>
-                  <input id="client-contact" name="clientContact" type="text" required />
-                </label>
-
-                <label class="reservation-only-field">
-                  <span>Plateforme</span>
-                  <select id="platform" name="platform" required></select>
-                </label>
-
-                <label class="reservation-only-field">
-                  <span>Statut</span>
-                  <select id="reservation-status" name="reservationStatus">
-                    <option value="pending">En attente</option>
-                    <option value="confirmed">Confirmée</option>
-                    <option value="paid">Payée</option>
-                    <option value="cancelled">Annulée</option>
-                  </select>
-                </label>
-
-                <label class="reservation-only-field">
-                  <span>Montant</span>
-                  <input
-                    id="amount"
-                    name="amount"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    required
-                  />
-                </label>
-
-                <label class="reservation-only-field cancelled-only-field is-hidden">
-                  <span>Frais d'annulation encaissés</span>
-                  <input
-                    id="cancellation-fee"
-                    name="cancellationFee"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value="0"
-                  />
-                </label>
-
-                <label class="full-width">
-                  <span>Commentaire</span>
-                  <textarea id="comment" name="comment" rows="4"></textarea>
-                </label>
-
-                <div class="form-actions full-width">
-                  <button class="primary-button" type="submit" id="save-reservation-button">
-                    Enregistrer
-                  </button>
-                  <button class="secondary-button" type="button" id="reset-form-button">
-                    Réinitialiser
-                  </button>
-                </div>
-              </form>
-            </article>
+          <div class="reservations-focus is-hidden" id="reservations-focus" role="status">
+            <span></span>
+            <button class="btn btn-secondary btn-sm" type="button">Voir tous les séjours</button>
           </div>
+          <div id="reservations-list" class="reservation-list empty-state-host"></div>
         </section>
 
         <section class="tab-panel active" id="tab-alerts">
@@ -323,8 +202,9 @@
           <article class="card card-padded-sm calendar-card">
             <div class="calendar-scroll">
               <div id="calendar-grid" class="calendar-grid"></div>
+              <ul id="calendar-legend" class="calendar-legend" aria-label="Couleur des chambres"></ul>
             </div>
-            <div id="calendar-agenda" class="calendar-mobile-agenda"></div>
+            <div id="calendar-agenda" class="calendar-agenda" aria-live="polite"></div>
           </article>
         </section>
 
@@ -464,34 +344,6 @@
             </div>
           </div>
           <article class="card card-padded-sm settings-card">
-            <section class="settings-block" aria-labelledby="settings-design-title">
-              <header class="settings-block-header">
-                <div>
-                  <h3 id="settings-design-title" class="settings-block-title">Design vitrine</h3>
-                  <p class="settings-block-meta">Choix d'ambiance, appliqué immédiatement sur cet appareil.</p>
-                </div>
-              </header>
-              <div class="palette-swatches" id="palette-swatches" role="radiogroup" aria-label="Choisir une ambiance">
-                <button type="button" class="palette-swatch" data-palette-value="vignes" role="radio" aria-checked="false">
-                  <span class="palette-swatch-chip" style="background:#b06d3d"></span>
-                  <span class="palette-swatch-label">Vignes</span>
-                </button>
-                <button type="button" class="palette-swatch" data-palette-value="cognac" role="radio" aria-checked="false">
-                  <span class="palette-swatch-chip" style="background:#8a5532"></span>
-                  <span class="palette-swatch-label">Cognac</span>
-                </button>
-                <button type="button" class="palette-swatch" data-palette-value="sauge" role="radio" aria-checked="false">
-                  <span class="palette-swatch-chip" style="background:#7a9572"></span>
-                  <span class="palette-swatch-label">Sauge</span>
-                </button>
-                <button type="button" class="palette-swatch" data-palette-value="lin" role="radio" aria-checked="false">
-                  <span class="palette-swatch-chip" style="background:#a37d4e"></span>
-                  <span class="palette-swatch-label">Lin</span>
-                </button>
-              </div>
-              <p class="palette-meta">Personnalisation visuelle locale (stockée dans votre navigateur). La synchronisation entre appareils arrivera dans une prochaine mise à jour.</p>
-            </section>
-            <div class="divider"></div>
             <form id="settings-form" class="form-grid">
                 <label class="full-width">
                   <span>Nom du gîte</span>
@@ -503,10 +355,11 @@
                   <input id="currency-input" type="text" maxlength="6" required />
                 </label>
 
-                <div class="full-width settings-section">
-                  <div class="section-header">
+                <details class="full-width settings-section">
+                  <summary class="settings-summary">
                     <h3>Page vitrine</h3>
-                  </div>
+                    <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                  </summary>
                   <div class="form-grid">
                     <label>
                       <span>Titre vitrine</span>
@@ -595,15 +448,14 @@
                     <div class="full-width media-preview" id="site-media-preview"></div>
                     <div class="full-width media-preview" id="site-gite-photos-preview"></div>
                   </div>
-                </div>
+                </details>
 
-                <div class="full-width settings-section seo-settings-section">
-                  <div class="section-header">
-                    <div>
-                      <h3>Référencement et publication</h3>
-                      <p class="meta">Prépare les informations visibles par les moteurs de recherche et les aperçus sociaux.</p>
-                    </div>
-                  </div>
+                <details class="full-width settings-section seo-settings-section">
+                  <summary class="settings-summary">
+                    <h3>Référencement et publication</h3>
+                    <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                  </summary>
+                  <p class="meta">Prépare les informations visibles par les moteurs de recherche et les aperçus sociaux.</p>
                   <div class="form-grid">
                     <label class="full-width">
                       <span>URL publique officielle</span>
@@ -638,54 +490,35 @@
                       </ol>
                     </div>
                   </div>
-                </div>
+                </details>
 
-                <div class="full-width settings-section">
-                  <div class="section-header">
+                <details class="full-width settings-section">
+                  <summary class="settings-summary">
                     <h3>Chambres</h3>
-                    <button class="secondary-button" id="add-room-button" type="button">
-                      Ajouter une chambre
-                    </button>
-                  </div>
+                    <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                  </summary>
                   <div id="rooms-editor" class="stack-list"></div>
-                </div>
+                  <button class="secondary-button" id="add-room-button" type="button">
+                    Ajouter une chambre
+                  </button>
+                </details>
 
-                <div class="full-width settings-section">
-                  <div class="section-header">
-                    <h3>Accès gestion</h3>
-                  </div>
-                  <div class="form-grid">
-                    <label>
-                      <span>Mot de passe actuel</span>
-                      <input id="current-password-input" type="password" autocomplete="current-password" />
-                    </label>
-                    <label>
-                      <span>Nouveau mot de passe</span>
-                      <input id="new-password-input" type="password" autocomplete="new-password" />
-                    </label>
-                    <button class="secondary-button" id="change-password-button" type="button">
-                      Changer le mot de passe
-                    </button>
-                    <button class="danger-button" id="logout-button" type="button">
-                      Déconnexion
-                    </button>
-                  </div>
-                </div>
-
-                <div class="full-width settings-section">
-                  <div class="section-header">
+                <details class="full-width settings-section">
+                  <summary class="settings-summary">
                     <h3>Plateformes</h3>
-                    <button class="secondary-button" id="add-platform-button" type="button">
-                      Ajouter une plateforme
-                    </button>
-                  </div>
+                    <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                  </summary>
                   <div id="platforms-editor" class="stack-list"></div>
-                </div>
+                  <button class="secondary-button" id="add-platform-button" type="button">
+                    Ajouter une plateforme
+                  </button>
+                </details>
 
-                <div class="full-width settings-section">
-                  <div class="section-header">
+                <details class="full-width settings-section">
+                  <summary class="settings-summary">
                     <h3>Notifications par email</h3>
-                  </div>
+                    <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                  </summary>
                   <div class="form-grid">
                     <label>
                       <span>Email destinataire</span>
@@ -708,16 +541,36 @@
                       <input id="smtp-password-input" type="password" autocomplete="new-password" />
                     </label>
                   </div>
-                </div>
+                </details>
 
-                <div class="form-actions full-width">
-                  <button class="primary-button" type="submit">Sauvegarder les paramètres</button>
-                </div>
-
-                <div class="full-width settings-section">
-                  <div class="section-header">
-                    <h3>Sauvegarde</h3>
+                <details class="full-width settings-section">
+                  <summary class="settings-summary">
+                    <h3>Accès gestion</h3>
+                    <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                  </summary>
+                  <div class="form-grid">
+                    <label>
+                      <span>Mot de passe actuel</span>
+                      <input id="current-password-input" type="password" autocomplete="current-password" />
+                    </label>
+                    <label>
+                      <span>Nouveau mot de passe</span>
+                      <input id="new-password-input" type="password" autocomplete="new-password" />
+                    </label>
+                    <button class="secondary-button" id="change-password-button" type="button">
+                      Changer le mot de passe
+                    </button>
+                    <button class="danger-button" id="logout-button" type="button">
+                      Déconnexion
+                    </button>
                   </div>
+                </details>
+
+                <details class="full-width settings-section">
+                  <summary class="settings-summary">
+                    <h3>Sauvegarde</h3>
+                    <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                  </summary>
                   <div class="form-actions">
                     <button class="secondary-button" id="export-backup-button" type="button">
                       Exporter JSON
@@ -727,20 +580,181 @@
                       <span class="secondary-button">Restaurer JSON</span>
                     </label>
                   </div>
+                </details>
+
+                <div class="settings-save-bar full-width">
+                  <span id="settings-save-status" role="status"></span>
+                  <button class="primary-button" type="submit">Sauvegarder les paramètres</button>
                 </div>
               </form>
+            <div class="divider"></div>
+            <section class="settings-block" aria-labelledby="settings-design-title">
+              <header class="settings-block-header">
+                <div>
+                  <h3 id="settings-design-title" class="settings-block-title">Design vitrine</h3>
+                  <p class="settings-block-meta">Choix d'ambiance, appliqué immédiatement sur cet appareil.</p>
+                </div>
+              </header>
+              <div class="palette-swatches" id="palette-swatches" role="radiogroup" aria-label="Choisir une ambiance">
+                <button type="button" class="palette-swatch" data-palette-value="vignes" role="radio" aria-checked="false">
+                  <span class="palette-swatch-chip" style="background:#b06d3d"></span>
+                  <span class="palette-swatch-label">Vignes</span>
+                </button>
+                <button type="button" class="palette-swatch" data-palette-value="cognac" role="radio" aria-checked="false">
+                  <span class="palette-swatch-chip" style="background:#8a5532"></span>
+                  <span class="palette-swatch-label">Cognac</span>
+                </button>
+                <button type="button" class="palette-swatch" data-palette-value="sauge" role="radio" aria-checked="false">
+                  <span class="palette-swatch-chip" style="background:#7a9572"></span>
+                  <span class="palette-swatch-label">Sauge</span>
+                </button>
+                <button type="button" class="palette-swatch" data-palette-value="lin" role="radio" aria-checked="false">
+                  <span class="palette-swatch-chip" style="background:#a37d4e"></span>
+                  <span class="palette-swatch-label">Lin</span>
+                </button>
+              </div>
+              <p class="palette-meta">Personnalisation visuelle locale (stockée dans votre navigateur). La synchronisation entre appareils arrivera dans une prochaine mise à jour.</p>
+            </section>
           </article>
         </section>
         </main>
       </div>
     </div>
 
+    <div
+      class="modal-backdrop reservation-modal is-hidden"
+      id="reservation-modal"
+      aria-hidden="true"
+    >
+      <article
+        class="modal-panel reservation-modal-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="reservation-modal-title"
+      >
+        <button class="modal-close-button" id="close-reservation-modal-button" type="button" aria-label="Fermer">
+          ×
+        </button>
+        <div class="panel-heading reservation-modal-heading">
+          <div>
+            <h2 id="reservation-modal-title">Réservation</h2>
+            <p>Ajoutez, modifiez et vérifiez les séjours chambre par chambre.</p>
+          </div>
+          <span class="badge" id="form-mode-badge">Nouveau</span>
+        </div>
+
+        <form id="reservation-form" class="form-grid">
+          <input type="hidden" id="reservation-id" />
+          <input type="hidden" id="reservation-group-id" />
+
+          <label>
+            <span>Type</span>
+            <select id="booking-type" name="bookingType" required>
+              <option value="reservation">Réservation</option>
+              <option value="block">Blocage</option>
+            </select>
+          </label>
+
+          <label>
+            <span>Chambre</span>
+            <select id="room-id" name="roomId" required></select>
+          </label>
+
+          <label class="full-width block-only-field is-hidden">
+            <span>Titre du blocage</span>
+            <input id="block-title" name="blockTitle" type="text" placeholder="Travaux piscine" />
+          </label>
+
+          <div class="full-width block-only-field is-hidden">
+            <span class="field-label">Chambres à bloquer</span>
+            <div id="block-rooms-selector" class="checkbox-grid"></div>
+          </div>
+
+          <label>
+            <span>Date d'arrivée</span>
+            <input id="arrival-date" name="arrivalDate" type="date" required />
+          </label>
+
+          <label>
+            <span>Date de départ</span>
+            <input id="departure-date" name="departureDate" type="date" required />
+          </label>
+
+          <label class="reservation-only-field">
+            <span>Nom du client</span>
+            <input id="client-name" name="clientName" type="text" required />
+          </label>
+
+          <label class="reservation-only-field">
+            <span>Contact client</span>
+            <input id="client-contact" name="clientContact" type="text" required />
+          </label>
+
+          <label class="reservation-only-field">
+            <span>Plateforme</span>
+            <select id="platform" name="platform" required></select>
+          </label>
+
+          <label class="reservation-only-field">
+            <span>Statut</span>
+            <select id="reservation-status" name="reservationStatus">
+              <option value="pending">En attente</option>
+              <option value="confirmed">Confirmée</option>
+              <option value="paid">Payée</option>
+              <option value="cancelled">Annulée</option>
+            </select>
+          </label>
+
+          <label class="reservation-only-field">
+            <span>Montant</span>
+            <input
+              id="amount"
+              name="amount"
+              type="number"
+              step="0.01"
+              min="0"
+              required
+            />
+          </label>
+
+          <label class="reservation-only-field cancelled-only-field is-hidden">
+            <span>Frais d'annulation encaissés</span>
+            <input
+              id="cancellation-fee"
+              name="cancellationFee"
+              type="number"
+              step="0.01"
+              min="0"
+              value="0"
+            />
+          </label>
+
+          <label class="full-width">
+            <span>Commentaire</span>
+            <textarea id="comment" name="comment" rows="4"></textarea>
+          </label>
+
+          <div class="form-actions full-width">
+            <button class="primary-button" type="submit" id="save-reservation-button">
+              Enregistrer
+            </button>
+            <button class="secondary-button" type="button" id="cancel-form-button">
+              Annuler
+            </button>
+          </div>
+        </form>
+      </article>
+    </div>
+
+    <dialog class="stay-sheet" id="stay-sheet" aria-labelledby="stay-sheet-title"></dialog>
+
     <div id="toast" class="toast" aria-live="polite"></div>
 
     <template id="empty-state-template">
       <div class="empty-state">
         <h3>Aucune donnée à afficher</h3>
-        <p>Ajoutez une réservation ou ajustez vos filtres.</p>
+        <p>Aucun séjour ne correspond à ces filtres.</p>
+        <button class="btn btn-secondary btn-md" type="button" data-show-all>Afficher tous les séjours</button>
       </div>
     </template>
 

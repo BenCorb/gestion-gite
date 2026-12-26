@@ -756,8 +756,8 @@ def fetch_reservations(conn: sqlite3.Connection) -> list[dict]:
                 "amount": row["amount"],
                 "cancellationFee": row["cancellation_fee"],
                 "comment": row["comment"],
-                "createdAt": row["created_at"],
-                "updatedAt": row["updated_at"],
+                "createdAt": with_time_zone(row["created_at"]),
+                "updatedAt": with_time_zone(row["updated_at"]),
             }
             for row in rows
         ]
@@ -784,8 +784,8 @@ def fetch_booking_requests(conn: sqlite3.Connection) -> list[dict]:
             "guestCount": row["guest_count"],
             "message": row["message"],
             "status": row["status"],
-            "createdAt": row["created_at"],
-            "updatedAt": row["updated_at"],
+            "createdAt": with_time_zone(row["created_at"]),
+            "updatedAt": with_time_zone(row["updated_at"]),
         }
         for row in rows
     ]
@@ -812,9 +812,21 @@ def fetch_booking_request_by_id(conn: sqlite3.Connection, request_id: str) -> di
         "guestCount": row["guest_count"],
         "message": row["message"],
         "status": row["status"],
-        "createdAt": row["created_at"],
-        "updatedAt": row["updated_at"],
+        "createdAt": with_time_zone(row["created_at"]),
+        "updatedAt": with_time_zone(row["updated_at"]),
     }
+
+
+def current_timestamp() -> str:
+    return datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+def with_time_zone(timestamp: str) -> str:
+    """Les dates enregistrées sans fuseau sont à l'heure du serveur."""
+    try:
+        return datetime.fromisoformat(timestamp).astimezone().isoformat(timespec="seconds")
+    except (TypeError, ValueError):
+        return timestamp
 
 
 def is_reachable_contact(contact: str) -> bool:
@@ -858,7 +870,7 @@ def validate_booking_request(payload: dict, settings: dict, reservations: list[d
     if not is_room_available(room_id, arrival_date, departure_date, reservations):
         raise ValueError("Cette chambre n'est plus disponible pour ces dates.")
 
-    now = datetime.now().isoformat(timespec="seconds")
+    now = current_timestamp()
     return {
         "id": uuid.uuid4().hex,
         "roomId": room_id,
@@ -903,12 +915,12 @@ def insert_booking_request_db(conn: sqlite3.Connection, request: dict) -> None:
 def update_booking_request_status_db(conn: sqlite3.Connection, request_id: str, status: str) -> None:
     conn.execute(
         "UPDATE booking_requests SET status = ?, updated_at = ? WHERE id = ?",
-        (status, datetime.now().isoformat(timespec="seconds"), request_id),
+        (status, current_timestamp(), request_id),
     )
 
 
 def build_cancelled_reservation_from_request(request: dict) -> dict:
-    now = datetime.now().isoformat(timespec="seconds")
+    now = current_timestamp()
     return {
         "id": uuid.uuid4().hex,
         "groupId": None,
@@ -1431,7 +1443,7 @@ def validate_reservation(payload: dict, settings: dict, reservations: list[dict]
                     f'Chevauchement avec la reservation "{reservation["bookingName"]}" pour cette chambre.'
                 )
 
-    now = datetime.now().isoformat(timespec="seconds")
+    now = current_timestamp()
     created_at = (
         str(payload.get("createdAt", "")).strip()
         or next(

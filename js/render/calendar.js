@@ -1,29 +1,23 @@
 import {
-  calculateNights,
-  countBy,
   dateToIso,
   escapeHtml,
-  formatCurrency,
   formatDate,
-  formatDateTime,
   getCalendarLabel,
   getDisplayPlatform,
   getEntryType,
-  getEntryTypeLabel,
-  getReservationsByType,
-  getRoomColorOptions,
   getRoomName,
   getRoomStyle,
   getStatusLabel,
-  isDateInStay,
-  matchesQuickFilter,
   parseIsoDate,
-  sumAmounts,
+  pluralize,
 } from "../utils.js";
-import { icon } from "../icons.js";
-import { getBookingRequestStatusLabel, getReservationsForDate, sameDay, getReservationsForMonth, getReservationsForYear, getActiveReservations, getTotalNights, buildPlatformBreakdown, attachPhotoDragHandlers, createComparisonCard, renderBreakdownCard, renderPlatformCard, renderEmptyBreakdown, renderSimpleMetricCard, buildTopRooms, formatAverageNights } from "./report-utils.js";
+import { getReservationsForDate } from "./report-utils.js";
+import { openStaySheet } from "./stay-sheet.js";
 
-export function renderCalendar(state, elements) {
+const MAX_CELL_ENTRIES = 4;
+
+export function renderCalendar(ctx) {
+  const { elements, state } = ctx;
   const baseDate = new Date(state.calendarDate.getFullYear(), state.calendarDate.getMonth(), 1);
   elements.calendarMonthLabel.textContent = baseDate.toLocaleDateString("fr-FR", {
     month: "long",
@@ -61,7 +55,10 @@ export function renderCalendar(state, elements) {
       classes.push("selected");
     }
 
-    const visibleReservations = reservations.slice(0, 3);
+    const visibleReservations = reservations.slice(
+      0,
+      reservations.length > MAX_CELL_ENTRIES ? MAX_CELL_ENTRIES - 1 : MAX_CELL_ENTRIES,
+    );
     const hiddenCount = reservations.length - visibleReservations.length;
 
     html += `
@@ -70,7 +67,7 @@ export function renderCalendar(state, elements) {
         type="button"
         data-calendar-date="${iso}"
         aria-pressed="${iso === state.calendarSelectedDate ? "true" : "false"}"
-        aria-label="${current.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}, ${reservations.length} séjour${reservations.length > 1 ? "s" : ""}"
+        aria-label="${current.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}, ${pluralize(reservations.length, "séjour")}"
       >
         <span class="calendar-day">${current.getDate()}</span>
         <span class="calendar-day-entries">
@@ -87,12 +84,19 @@ export function renderCalendar(state, elements) {
       const clickedDate = parseIsoDate(button.dataset.calendarDate);
       state.calendarSelectedDate = button.dataset.calendarDate;
       state.calendarDate = new Date(clickedDate.getFullYear(), clickedDate.getMonth(), 1);
-      renderCalendar(state, elements);
+      renderCalendar(ctx);
+      elements.calendarGrid.querySelector(".calendar-cell.selected")?.focus({ preventScroll: true });
     });
   });
   if (elements.calendarAgenda) {
     elements.calendarAgenda.innerHTML = renderCalendarAgenda(state, selectedDate);
+    elements.calendarAgenda.querySelectorAll("[data-stay-id]").forEach((button) => {
+      button.addEventListener("click", () => openStaySheet(ctx, button.dataset.stayId));
+    });
   }
+  elements.calendarLegend.innerHTML = state.settings.rooms
+    .map((room) => `<li ${getRoomStyle(state, room.id)}>${escapeHtml(room.name)}</li>`)
+    .join("");
 }
 
 function renderCalendarCellEntry(state, reservation) {
@@ -102,7 +106,6 @@ function renderCalendarCellEntry(state, reservation) {
       ${getRoomStyle(state, reservation.roomId)}
       title="${escapeHtml(getRoomName(state, reservation.roomId))} - ${escapeHtml(getCalendarLabel(reservation))}"
     >
-      <span>${escapeHtml(getRoomName(state, reservation.roomId))}</span>
       <strong>${escapeHtml(getCalendarLabel(reservation))}</strong>
     </span>
   `;
@@ -130,7 +133,7 @@ function renderCalendarAgenda(state, selectedDate) {
     <section class="calendar-agenda-section calendar-day-detail">
       <div class="calendar-agenda-heading">
         <h3>${selectedDate.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}</h3>
-        <span>${selectedEntries.length} séjour(s)</span>
+        <span>${pluralize(selectedEntries.length, "séjour")}</span>
       </div>
       <div class="calendar-agenda-list">
         ${
@@ -144,38 +147,16 @@ function renderCalendarAgenda(state, selectedDate) {
 }
 
 function renderAgendaItem(state, reservation) {
-  const isBlock = getEntryType(reservation) === "block";
+  const details =
+    getEntryType(reservation) === "block"
+      ? ["Blocage"]
+      : [getStatusLabel(reservation.status), getDisplayPlatform(reservation)];
   return `
-    <article class="calendar-agenda-item">
-      <span class="calendar-agenda-dot custom-color" ${getRoomStyle(state, reservation.roomId)}></span>
-      <div class="calendar-agenda-main">
-        <strong>${escapeHtml(getCalendarLabel(reservation))}</strong>
-        <span>${escapeHtml(getRoomName(state, reservation.roomId))}</span>
-      </div>
-      <dl class="calendar-agenda-meta">
-        <div>
-          <dt>Dates</dt>
-          <dd>${formatDate(reservation.arrivalDate)} au ${formatDate(reservation.departureDate)}</dd>
-        </div>
-        <div>
-          <dt>Type</dt>
-          <dd>${escapeHtml(getEntryTypeLabel(reservation))}</dd>
-        </div>
-        ${
-          isBlock
-            ? ""
-            : `
-              <div>
-                <dt>Statut</dt>
-                <dd>${escapeHtml(getStatusLabel(reservation.status))}</dd>
-              </div>
-              <div>
-                <dt>Plateforme</dt>
-                <dd>${escapeHtml(getDisplayPlatform(reservation))}</dd>
-              </div>
-            `
-        }
-      </dl>
-    </article>
+    <button class="calendar-agenda-item" type="button" data-stay-id="${escapeHtml(reservation.id)}" ${getRoomStyle(state, reservation.roomId)}>
+      <strong>${escapeHtml(getCalendarLabel(reservation))}</strong>
+      <span>${escapeHtml(getRoomName(state, reservation.roomId))}</span>
+      <span>${formatDate(reservation.arrivalDate)} au ${formatDate(reservation.departureDate)}</span>
+      <span>${escapeHtml(details.filter(Boolean).join(" · "))}</span>
+    </button>
   `;
 }

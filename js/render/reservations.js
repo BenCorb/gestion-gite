@@ -18,10 +18,14 @@ import {
   isDateInStay,
   matchesQuickFilters,
   parseIsoDate,
+  pluralize,
   sumAmounts,
 } from "../utils.js";
 import { icon } from "../icons.js";
+import { renderContactLinks } from "./stay-sheet.js";
 import { getBookingRequestStatusLabel, getReservationsForDate, sameDay, getReservationsForMonth, getReservationsForYear, getActiveReservations, getTotalNights, buildPlatformBreakdown, attachPhotoDragHandlers, createComparisonCard, renderBreakdownCard, renderPlatformCard, renderEmptyBreakdown, renderSimpleMetricCard, buildTopRooms, formatAverageNights } from "./report-utils.js";
+
+const RESERVATIONS_PAGE_SIZE = 30;
 
 export function renderReservationFormOptions(ctx) {
   const { actions, elements, state } = ctx;
@@ -76,22 +80,25 @@ export function renderReservationsList(ctx) {
   const { actions, elements, state } = ctx;
   const roomFilter = elements.reservationFilterRoom.value;
   const search = elements.reservationSearch.value.trim().toLowerCase();
-  const reservationSort = getReservationSortValue(state.reservationSort);
-  state.reservationSort = reservationSort;
+  const focus = state.reservationFocus;
+  const quickFilters = focus ? [] : getQuickFilters(state.quickFilters);
+  const reservationSort = getReservationSortValue(state.reservationSort, quickFilters);
   elements.reservationSort.value = reservationSort;
-  const quickFilters = getQuickFilters(state.quickFilters);
-  state.quickFilters = quickFilters;
   const allReservationIds = new Set(state.reservations.map((reservation) => String(reservation.id)));
   state.expandedReservationIds = (state.expandedReservationIds || []).filter((id) => allReservationIds.has(String(id)));
 
   elements.quickFilters.forEach((button) => {
-    const isActive = button.dataset.filter === "all" ? !quickFilters.length : quickFilters.includes(button.dataset.filter);
+    const isActive = button.dataset.filter === "all" ? !quickFilters.length && !focus : quickFilters.includes(button.dataset.filter);
     button.classList.toggle("active", isActive);
     button.classList.toggle("is-active", isActive);
     button.setAttribute("aria-pressed", String(isActive));
   });
 
+  elements.reservationsFocus.classList.toggle("is-hidden", !focus);
+  elements.reservationsFocus.querySelector("span").textContent = focus?.label || "";
+
   const filtered = [...state.reservations]
+    .filter((reservation) => !focus || focus.ids.includes(String(reservation.id)))
     .filter((reservation) => !roomFilter || reservation.roomId === roomFilter)
     .filter((reservation) => matchesQuickFilters(quickFilters, reservation))
     .filter((reservation) => {
@@ -113,10 +120,14 @@ export function renderReservationsList(ctx) {
 
   if (!filtered.length) {
     elements.reservationsList.innerHTML = document.getElementById("empty-state-template").innerHTML;
+    elements.reservationsList.querySelector("[data-show-all]").addEventListener("click", actions.showAllReservations);
     return;
   }
 
-  elements.reservationsList.innerHTML = filtered
+  const limit = Math.max(state.reservationLimit, RESERVATIONS_PAGE_SIZE);
+  const remaining = filtered.length - limit;
+  const cards = filtered
+    .slice(0, limit)
     .map((reservation) => {
       const reservationId = String(reservation.id);
       const roomName = getRoomName(state, reservation.roomId);
@@ -124,16 +135,16 @@ export function renderReservationsList(ctx) {
       const cardTitle = getReservationCardTitle(reservation);
       const isExpanded = state.expandedReservationIds.includes(reservationId);
       return `
-        <article
-          class="reservation-card ${isExpanded ? "is-expanded" : "is-collapsed"}"
-          role="button"
-          tabindex="0"
-          aria-expanded="${String(isExpanded)}"
-          aria-controls="${detailsId}"
-          data-action="toggle-details"
-          data-id="${escapeHtml(reservationId)}"
-        >
-          <header class="reservation-card-summary">
+        <article class="reservation-card ${isExpanded ? "is-expanded" : "is-collapsed"}">
+          <header
+            class="reservation-card-summary"
+            role="button"
+            tabindex="0"
+            aria-expanded="${String(isExpanded)}"
+            aria-controls="${detailsId}"
+            data-action="toggle-details"
+            data-id="${escapeHtml(reservationId)}"
+          >
             <div class="reservation-summary-main">
               <h3>${escapeHtml(cardTitle)}</h3>
               <div class="reservation-meta">
@@ -144,7 +155,7 @@ export function renderReservationsList(ctx) {
               </div>
               <div class="reservation-summary-facts">
                 <span>${formatDate(reservation.arrivalDate)} au ${formatDate(reservation.departureDate)}</span>
-                <span>${calculateNights(reservation.arrivalDate, reservation.departureDate)} nuit(s)</span>
+                <span>${pluralize(calculateNights(reservation.arrivalDate, reservation.departureDate), "nuit")}</span>
               </div>
             </div>
             <div class="reservation-summary-end">
@@ -168,6 +179,7 @@ export function renderReservationsList(ctx) {
               <div>
                 <strong>Contact</strong>
                 <span>${escapeHtml(reservation.clientContact || "-")}</span>
+                ${renderContactLinks(reservation.clientContact, reservation.clientName)}
               </div>
               <div>
                 <strong>Montant du séjour</strong>
@@ -206,12 +218,23 @@ export function renderReservationsList(ctx) {
       `;
     })
     .join("");
+  elements.reservationsList.innerHTML =
+    cards +
+    (remaining > 0
+      ? `<button class="btn btn-secondary btn-full" type="button" data-show-more>Afficher la suite (${remaining})</button>`
+      : "");
+  elements.reservationsList.querySelector("[data-show-more]")?.addEventListener("click", () => {
+    state.reservationLimit = limit + RESERVATIONS_PAGE_SIZE;
+    renderReservationsList(ctx);
+    elements.reservationsList.querySelectorAll("[data-action='toggle-details']")[limit]?.focus({ preventScroll: true });
+  });
 
-  elements.reservationsList.querySelectorAll("[data-action='toggle-details']").forEach((card) => {
+  elements.reservationsList.querySelectorAll("[data-action='toggle-details']").forEach((summary) => {
+    const card = summary.closest(".reservation-card");
     const toggleDetails = () => {
       const details = card.querySelector(".reservation-collapsible");
-      const reservationId = String(card.dataset.id || "");
-      const isExpanded = card.getAttribute("aria-expanded") === "true";
+      const reservationId = String(summary.dataset.id || "");
+      const isExpanded = summary.getAttribute("aria-expanded") === "true";
       if (reservationId) {
         if (isExpanded) {
           state.expandedReservationIds = (state.expandedReservationIds || []).filter((id) => String(id) !== reservationId);
@@ -221,20 +244,12 @@ export function renderReservationsList(ctx) {
       }
       card.classList.toggle("is-collapsed", isExpanded);
       card.classList.toggle("is-expanded", !isExpanded);
-      card.setAttribute("aria-expanded", String(!isExpanded));
+      summary.setAttribute("aria-expanded", String(!isExpanded));
       details.classList.toggle("is-hidden", isExpanded);
     };
 
-    card.addEventListener("click", (event) => {
-      if (event.target.closest("button, input, select, textarea, a")) {
-        return;
-      }
-      toggleDetails();
-    });
-    card.addEventListener("keydown", (event) => {
-      if (event.target.closest("button, input, select, textarea, a")) {
-        return;
-      }
+    summary.addEventListener("click", toggleDetails);
+    summary.addEventListener("keydown", (event) => {
       if (event.key !== "Enter" && event.key !== " ") {
         return;
       }
@@ -265,8 +280,12 @@ function getReservationCardTitle(reservation) {
   return reservation.clientName || reservation.bookingName;
 }
 
-function getReservationSortValue(value) {
-  return ["arrival-asc", "arrival-desc", "created-asc", "created-desc"].includes(value) ? value : "created-desc";
+// Sans choix explicite : prochaines arrivées d'abord pour l'à-venir, plus récentes d'abord sinon.
+function getReservationSortValue(value, quickFilters) {
+  if (["arrival-asc", "arrival-desc", "created-asc", "created-desc"].includes(value)) {
+    return value;
+  }
+  return quickFilters.some((filter) => ["today", "upcoming", "month"].includes(filter)) ? "arrival-asc" : "arrival-desc";
 }
 
 function getQuickFilters(value) {
