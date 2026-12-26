@@ -26,7 +26,9 @@ export function cacheElements(elements) {
   elements.amount = document.getElementById("amount");
   elements.cancellationFee = document.getElementById("cancellation-fee");
   elements.comment = document.getElementById("comment");
-  elements.resetFormButton = document.getElementById("reset-form-button");
+  elements.cancelFormButton = document.getElementById("cancel-form-button");
+  elements.staySheet = document.getElementById("stay-sheet");
+  elements.reservationsFocus = document.getElementById("reservations-focus");
   elements.reservationsList = document.getElementById("reservations-list");
   elements.alertsList = document.getElementById("alerts-list");
   elements.reservationFilterRoom = document.getElementById("reservation-filter-room");
@@ -35,6 +37,7 @@ export function cacheElements(elements) {
   elements.quickFilters = [...document.querySelectorAll(".filter-chip")];
   elements.calendarGrid = document.getElementById("calendar-grid");
   elements.calendarAgenda = document.getElementById("calendar-agenda");
+  elements.calendarLegend = document.getElementById("calendar-legend");
   elements.calendarMonthLabel = document.getElementById("calendar-month-label");
   elements.calendarPrev = document.getElementById("calendar-prev");
   elements.calendarToday = document.getElementById("calendar-today");
@@ -100,6 +103,7 @@ export function cacheElements(elements) {
   elements.siteHeroUrl = document.getElementById("site-hero-url");
   elements.siteMediaPreview = document.getElementById("site-media-preview");
   elements.siteGitePhotosPreview = document.getElementById("site-gite-photos-preview");
+  elements.settingsSaveStatus = document.getElementById("settings-save-status");
   elements.roomsEditor = document.getElementById("rooms-editor");
   elements.platformsEditor = document.getElementById("platforms-editor");
   elements.addRoomButton = document.getElementById("add-room-button");

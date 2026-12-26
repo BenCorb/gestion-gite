@@ -11,7 +11,7 @@ import {
   updateBookingRequest,
   uploadImage,
 } from "../api.js";
-import { initializeReportControls, renderApp, renderReservationFormOptions, renderSeoPanel } from "../render.js";
+import { initializeReportControls, renderApp, renderReservationFormOptions, renderSeoPanel, scrollPlanningToToday } from "../render.js";
 import {
   downloadTextFile,
   dateToIso,
@@ -28,12 +28,36 @@ import {
   showToast,
 } from "../utils.js";
 
+const LOGIN_PATH = "/gestion/";
+
+// Un seul filtre par groupe : une réservation n'a qu'un statut à la fois.
+const QUICK_FILTER_GROUPS = [
+  ["today", "upcoming", "month"],
+  ["pending", "to-pay", "paid"],
+];
+
 export function createActions(ctx) {
   const { elements, setBookingRequests, setReservations, setSettings, setVersions, state } = ctx;
   let autoRefreshIntervalId = null;
   let settingsDirty = false;
   let reservationModalTrigger = null;
   let reservationModalCloseTimer = null;
+  let reservationFormSnapshot = "";
+
+  function setSettingsDirty(isDirty) {
+    settingsDirty = isDirty;
+    elements.settingsSaveStatus.textContent = isDirty ? "Modifications non enregistrées" : "";
+  }
+
+  function reportError(error) {
+    if (error?.status !== 401) {
+      showToast(elements, error.message, true);
+      return;
+    }
+    if (window.confirm("Votre session a expiré. Ouvrir la connexion dans un nouvel onglet pour garder votre saisie ?")) {
+      window.open(LOGIN_PATH, "_blank", "noopener");
+    }
+  }
 
   function rerender() {
     initializeReportControls(state, elements);
@@ -85,7 +109,7 @@ export function createActions(ctx) {
           ));
       if (!keepDraft) {
         setSettings(payload.settings);
-        settingsDirty = false;
+        setSettingsDirty(false);
       }
       setReservations(payload.reservations);
       setBookingRequests(payload.bookingRequests);
@@ -102,7 +126,11 @@ export function createActions(ctx) {
         showToast(elements, "Les données ont été synchronisées avec un autre appareil.");
       }
     } catch (error) {
-      showToast(elements, error.message, true);
+      if (error?.status === 401 && !settingsDirty && !isReservationModalOpen()) {
+        window.location.assign(LOGIN_PATH);
+        return;
+      }
+      reportError(error);
     }
   }
 
@@ -110,12 +138,23 @@ export function createActions(ctx) {
     elements.tabButtons.forEach((button) => {
       button.addEventListener("click", () => setActiveTab(button.dataset.tab));
     });
+    window.addEventListener("hashchange", () => setActiveTab(getTabFromAddress()));
+    state.activeTab = getTabFromAddress();
 
     elements.quickFilters.forEach((button) => {
       button.addEventListener("click", () => {
-        state.quickFilters = getNextQuickFilters(state.quickFilters, button.dataset.filter);
-        rerender();
+        state.quickFilters = getNextQuickFilters(
+          state.reservationFocus ? [] : state.quickFilters,
+          button.dataset.filter,
+        );
+        resetReservationList();
       });
+    });
+    elements.reservationsFocus.querySelector("button").addEventListener("click", () => resetReservationList());
+    elements.staySheet.addEventListener("click", (event) => {
+      if (event.target === elements.staySheet) {
+        elements.staySheet.close();
+      }
     });
 
     elements.refreshButton.addEventListener("click", () => loadState("manual"));
@@ -133,11 +172,15 @@ export function createActions(ctx) {
     elements.bookingType.addEventListener("change", handleBookingTypeChange);
     elements.reservationStatus.addEventListener("change", handleReservationStatusChange);
     elements.reservationForm.addEventListener("submit", handleReservationSubmit);
-    elements.resetFormButton.addEventListener("click", resetReservationForm);
-    elements.reservationSearch.addEventListener("input", rerender);
-    elements.reservationFilterRoom.addEventListener("change", rerender);
+    elements.cancelFormButton.addEventListener("click", () => closeReservationModal());
+    elements.arrivalDate.addEventListener("change", () => syncDepartureDate({ suggest: true }));
+    elements.reservationSearch.addEventListener("input", handleReservationSearch);
+    elements.reservationFilterRoom.addEventListener("change", () => {
+      state.reservationLimit = 0;
+      rerender();
+    });
     elements.reservationSort.addEventListener("change", () => {
-      state.reservationSort = elements.reservationSort.value || "created-desc";
+      state.reservationSort = elements.reservationSort.value;
       rerender();
     });
     elements.calendarPrev.addEventListener("click", () => changeCalendarMonth(-1));
@@ -152,6 +195,8 @@ export function createActions(ctx) {
     elements.settingsForm.addEventListener("submit", handleSettingsSubmit);
     elements.settingsForm.addEventListener("input", handleSettingsEdit);
     elements.settingsForm.addEventListener("change", handleSettingsEdit);
+    // Un champ invalide dans une rubrique repliée bloquerait l'envoi sans explication.
+    elements.settingsForm.addEventListener("invalid", (event) => openParentSections(event.target), true);
     window.addEventListener("beforeunload", (event) => {
       if (settingsDirty) {
         event.preventDefault();
@@ -179,7 +224,7 @@ export function createActions(ctx) {
     if ([elements.currentPasswordInput, elements.newPasswordInput].includes(event.target) || event.target.type === "file") {
       return;
     }
-    settingsDirty = true;
+    setSettingsDirty(true);
     syncSettingsDraft();
     refreshSeoPreviewFromForm();
   }
@@ -193,7 +238,51 @@ export function createActions(ctx) {
     if (filters.includes(selectedFilter)) {
       return filters.filter((filter) => filter !== selectedFilter);
     }
-    return [...filters, selectedFilter];
+    const group = QUICK_FILTER_GROUPS.find((items) => items.includes(selectedFilter));
+    if (!group) {
+      return [selectedFilter];
+    }
+    const compatible = QUICK_FILTER_GROUPS.flat().filter((filter) => !group.includes(filter));
+    return [...filters.filter((filter) => compatible.includes(filter)), selectedFilter];
+  }
+
+  function resetReservationList() {
+    state.reservationFocus = null;
+    state.reservationLimit = 0;
+    rerender();
+  }
+
+  // Une recherche porte sur tous les séjours, pas seulement sur la période affichée.
+  function handleReservationSearch() {
+    if (elements.reservationSearch.value.trim()) {
+      state.quickFilters = [];
+    }
+    resetReservationList();
+  }
+
+  function clearReservationFields() {
+    elements.reservationSearch.value = "";
+    elements.reservationFilterRoom.value = "";
+    state.quickFilters = [];
+    state.reservationLimit = 0;
+  }
+
+  function showAllReservations() {
+    clearReservationFields();
+    resetReservationList();
+  }
+
+  function focusReservations(focus) {
+    clearReservationFields();
+    state.reservationFocus = focus;
+    rerender();
+    setActiveTab("reservations");
+  }
+
+  function openParentSections(element) {
+    for (let node = element.closest("details"); node; node = node.parentElement.closest("details")) {
+      node.open = true;
+    }
   }
 
   async function handleReservationSubmit(event) {
@@ -272,13 +361,13 @@ export function createActions(ctx) {
       setVersions(data.versions);
       setApiVersions(data.versions);
       rerender();
-      closeReservationModal();
+      closeReservationModal({ force: true });
       showToast(elements, isBlock ? "Blocage enregistré." : "Réservation enregistrée.");
     } catch (error) {
       if (await handleConflict(error)) {
         return;
       }
-      showToast(elements, error.message, true);
+      reportError(error);
     }
   }
 
@@ -292,6 +381,28 @@ export function createActions(ctx) {
     elements.cancellationFee.value = "0";
     renderReservationFormOptions({ ...ctx, actions });
     applyBookingTypeFormState("reservation");
+    syncDepartureDate();
+  }
+
+  // Le départ est au plus tôt le lendemain de l'arrivée.
+  function syncDepartureDate({ suggest = false } = {}) {
+    if (!elements.arrivalDate.value) {
+      elements.departureDate.min = "";
+      return;
+    }
+    const nextDay = parseIsoDate(elements.arrivalDate.value);
+    nextDay.setDate(nextDay.getDate() + 1);
+    const earliest = dateToIso(nextDay);
+    elements.departureDate.min = earliest;
+    if (suggest && elements.departureDate.value < earliest) {
+      elements.departureDate.value = earliest;
+    }
+  }
+
+  function readReservationFormSnapshot() {
+    return JSON.stringify([
+      ...[...elements.reservationForm.elements].map((field) => (field.type === "checkbox" ? field.checked : field.value)),
+    ]);
   }
 
   function openReservationModal({ resetForm = false, trigger = null } = {}) {
@@ -300,6 +411,7 @@ export function createActions(ctx) {
     if (resetForm) {
       resetReservationForm();
     }
+    reservationFormSnapshot = readReservationFormSnapshot();
     elements.reservationModal.classList.remove("is-visible");
     elements.reservationModal.classList.remove("is-hidden");
     elements.reservationModal.setAttribute("aria-hidden", "false");
@@ -314,8 +426,15 @@ export function createActions(ctx) {
     });
   }
 
-  function closeReservationModal() {
-    if (elements.reservationModal.classList.contains("is-hidden")) {
+  function closeReservationModal({ force = false } = {}) {
+    if (!elements.reservationModal.classList.contains("is-visible")) {
+      return;
+    }
+    if (
+      !force &&
+      readReservationFormSnapshot() !== reservationFormSnapshot &&
+      !window.confirm("Fermer sans enregistrer ? Votre saisie sera perdue.")
+    ) {
       return;
     }
     window.clearTimeout(reservationModalCloseTimer);
@@ -371,7 +490,6 @@ export function createActions(ctx) {
       return;
     }
 
-    setActiveTab("reservations");
     elements.reservationId.value = reservation.id;
     elements.reservationGroupId.value = reservation.groupId || "";
     elements.bookingType.value = getEntryType(reservation);
@@ -393,6 +511,7 @@ export function createActions(ctx) {
 
     elements.arrivalDate.value = reservation.arrivalDate;
     elements.departureDate.value = reservation.departureDate;
+    syncDepartureDate();
     elements.clientName.value = reservation.clientName;
     elements.clientContact.value = reservation.clientContact;
     elements.platform.value = reservation.platform;
@@ -433,7 +552,7 @@ export function createActions(ctx) {
       if (await handleConflict(error)) {
         return;
       }
-      showToast(elements, error.message, true);
+      reportError(error);
     }
   }
 
@@ -560,7 +679,7 @@ export function createActions(ctx) {
       setSettings(data.settings);
       setVersions(data.versions);
       setApiVersions(data.versions);
-      settingsDirty = false;
+      setSettingsDirty(false);
       rerender();
       resetReservationForm();
       showToast(elements, "Paramètres sauvegardés.");
@@ -569,7 +688,7 @@ export function createActions(ctx) {
       if (await handleConflict(error)) {
         return;
       }
-      showToast(elements, error.message, true);
+      reportError(error);
     }
   }
 
@@ -583,7 +702,7 @@ export function createActions(ctx) {
       );
       showToast(elements, "Sauvegarde exportée.");
     } catch (error) {
-      showToast(elements, error.message, true);
+      reportError(error);
     }
   }
 
@@ -596,7 +715,7 @@ export function createActions(ctx) {
       const payload = await readJsonFile(file);
       const data = await restoreBackup(payload);
       setSettings(data.settings);
-      settingsDirty = false;
+      setSettingsDirty(false);
       setReservations(data.reservations);
       setBookingRequests(data.bookingRequests || state.bookingRequests);
       setVersions(data.versions);
@@ -604,7 +723,7 @@ export function createActions(ctx) {
       rerender();
       showToast(elements, "Sauvegarde restaurée.");
     } catch (error) {
-      showToast(elements, error.message, true);
+      reportError(error);
     } finally {
       event.target.value = "";
     }
@@ -677,7 +796,7 @@ export function createActions(ctx) {
     } else {
       state.settings.platforms.push(`Nouvelle plateforme ${state.settings.platforms.length + 1}`);
     }
-    settingsDirty = true;
+    setSettingsDirty(true);
     renderApp({ ...ctx, actions });
   }
 
@@ -695,11 +814,11 @@ export function createActions(ctx) {
       if (targetInput === elements.siteHeroUrl) {
         state.settings.site.heroImageUrl = data.url;
       }
-      settingsDirty = true;
+      setSettingsDirty(true);
       rerender();
       showToast(elements, "Image ajoutée.");
     } catch (error) {
-      showToast(elements, error.message, true);
+      reportError(error);
     } finally {
       event.target.value = "";
     }
@@ -715,11 +834,11 @@ export function createActions(ctx) {
       if (room) {
         room.photos = [...(room.photos || []), { url: data.url, alt: room.name }];
       }
-      settingsDirty = true;
+      setSettingsDirty(true);
       rerender();
       showToast(elements, "Photo de chambre ajoutée.");
     } catch (error) {
-      showToast(elements, error.message, true);
+      reportError(error);
     }
   }
 
@@ -734,11 +853,11 @@ export function createActions(ctx) {
         ...(state.settings.site.gitePhotos || []),
         { url: data.url, alt: state.settings.propertyName || "Le gîte" },
       ];
-      settingsDirty = true;
+      setSettingsDirty(true);
       rerender();
       showToast(elements, "Photo du gîte ajoutée.");
     } catch (error) {
-      showToast(elements, error.message, true);
+      reportError(error);
     } finally {
       event.target.value = "";
     }
@@ -746,7 +865,7 @@ export function createActions(ctx) {
 
   function removeGitePhoto(photoIndex) {
     state.settings.site.gitePhotos = (state.settings.site.gitePhotos || []).filter((_, index) => index !== photoIndex);
-    settingsDirty = true;
+    setSettingsDirty(true);
     rerender();
   }
 
@@ -756,7 +875,7 @@ export function createActions(ctx) {
       return;
     }
     room.photos = (room.photos || []).filter((_, index) => index !== photoIndex);
-    settingsDirty = true;
+    setSettingsDirty(true);
     rerender();
   }
 
@@ -768,7 +887,7 @@ export function createActions(ctx) {
     const [moved] = photos.splice(fromIndex, 1);
     photos.splice(toIndex, 0, moved);
     room.photos = photos;
-    settingsDirty = true;
+    setSettingsDirty(true);
     rerender();
   }
 
@@ -778,7 +897,7 @@ export function createActions(ctx) {
     const [moved] = photos.splice(fromIndex, 1);
     photos.splice(toIndex, 0, moved);
     state.settings.site.gitePhotos = photos;
-    settingsDirty = true;
+    setSettingsDirty(true);
     rerender();
   }
 
@@ -808,7 +927,7 @@ export function createActions(ctx) {
     }
     room.amenityGroups = getRoomAmenityGroups(roomId);
     room.amenityGroups.push({ name: "Équipements", items: [] });
-    settingsDirty = true;
+    setSettingsDirty(true);
     rerender();
   }
 
@@ -818,7 +937,7 @@ export function createActions(ctx) {
       return;
     }
     room.amenityGroups = getRoomAmenityGroups(roomId).filter((_, index) => index !== indexToRemove);
-    settingsDirty = true;
+    setSettingsDirty(true);
     rerender();
   }
 
@@ -829,7 +948,7 @@ export function createActions(ctx) {
     }
     room.bookingLinks = getRoomBookingLinks(roomId);
     room.bookingLinks.push({ label: "Réserver", url: "" });
-    settingsDirty = true;
+    setSettingsDirty(true);
     rerender();
   }
 
@@ -839,7 +958,7 @@ export function createActions(ctx) {
       return;
     }
     room.bookingLinks = getRoomBookingLinks(roomId).filter((_, index) => index !== indexToRemove);
-    settingsDirty = true;
+    setSettingsDirty(true);
     rerender();
   }
 
@@ -885,7 +1004,7 @@ export function createActions(ctx) {
       rerender();
       showToast(elements, action === "accept" ? "Demande acceptée." : "Demande refusée.");
     } catch (error) {
-      showToast(elements, error.message, true);
+      reportError(error);
     }
   }
 
@@ -930,7 +1049,7 @@ export function createActions(ctx) {
         window.location.href = "/gestion/";
       }, 900);
     } catch (error) {
-      showToast(elements, error.message, true);
+      reportError(error);
     }
   }
 
@@ -946,7 +1065,7 @@ export function createActions(ctx) {
       return;
     }
     state.settings.rooms = state.settings.rooms.filter((room) => room.id !== roomId);
-    settingsDirty = true;
+    setSettingsDirty(true);
     renderApp({ ...ctx, actions });
   }
 
@@ -960,14 +1079,28 @@ export function createActions(ctx) {
       return;
     }
     state.settings.platforms.splice(index, 1);
-    settingsDirty = true;
+    setSettingsDirty(true);
     renderApp({ ...ctx, actions });
   }
 
+  function getTabFromAddress() {
+    const tabName = window.location.hash.slice(1);
+    return elements.tabButtons.some((button) => button.dataset.tab === tabName) ? tabName : "alerts";
+  }
+
   function setActiveTab(tabName) {
+    const previousTab = document.querySelector(".tab-panel.active")?.id;
     state.activeTab = tabName;
+    if (getTabFromAddress() !== tabName) {
+      window.history.pushState(null, "", `#${tabName}`);
+    }
     elements.tabButtons.forEach((button) => {
       button.classList.toggle("active", button.dataset.tab === tabName);
+      if (button.dataset.tab === tabName) {
+        button.setAttribute("aria-current", "page");
+      } else {
+        button.removeAttribute("aria-current");
+      }
     });
     elements.tabPanels.forEach((panel) => {
       panel.classList.toggle("active", panel.id === `tab-${tabName}`);
@@ -978,6 +1111,12 @@ export function createActions(ctx) {
     document.querySelectorAll(".admin-mobile-more[open]").forEach((details) => {
       details.removeAttribute("open");
     });
+    if (previousTab !== `tab-${tabName}`) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      if (tabName === "planning") {
+        scrollPlanningToToday(elements);
+      }
+    }
   }
 
   function handleBookingTypeChange() {
@@ -1059,12 +1198,14 @@ export function createActions(ctx) {
   function changePlanningMonth(delta) {
     state.planningDate = new Date(state.planningDate.getFullYear(), state.planningDate.getMonth() + delta, 1);
     rerender();
+    scrollPlanningToToday(elements);
   }
 
   function goToCurrentPlanningMonth() {
     const today = new Date();
     state.planningDate = new Date(today.getFullYear(), today.getMonth(), 1);
     rerender();
+    scrollPlanningToToday(elements);
   }
 
   function startAutoRefresh() {
@@ -1097,6 +1238,7 @@ export function createActions(ctx) {
     editReservation,
     exportBackup,
     exportCsv,
+    focusReservations,
     getSelectedBlockRoomIds,
     goToCurrentMonth,
     goToCurrentPlanningMonth,
@@ -1119,6 +1261,7 @@ export function createActions(ctx) {
     rerender,
     resetReservationForm,
     setActiveTab,
+    showAllReservations,
   };
 
   return actions;

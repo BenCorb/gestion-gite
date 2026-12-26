@@ -26,6 +26,7 @@ from server import (
     insert_booking_request_db,
     is_admin_root_path,
     is_reachable_contact,
+    with_time_zone,
     is_room_available,
     initialize_meta,
     initialize_site_settings,
@@ -364,6 +365,14 @@ class PublicBookingRequestTests(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError, "disponible à la demande"):
             validate_booking_request(payload, settings, [])
+
+    def test_timestamps_are_sent_with_their_time_zone(self):
+        naive = datetime(2026, 7, 14, 18, 30)
+        sent = datetime.fromisoformat(with_time_zone(naive.isoformat()))
+        self.assertIsNotNone(sent.tzinfo)
+        self.assertEqual(sent, naive.astimezone())
+        self.assertEqual(with_time_zone(sent.isoformat()), sent.isoformat())
+        self.assertEqual(with_time_zone(""), "")
 
     def test_reachable_contact_is_an_email_or_a_full_phone_number(self):
         for contact in ("client@example.com", "06 99 00 00 01", "+33 (0)1.99.00.00.01"):

@@ -23,7 +23,8 @@ import {
 import { icon } from "../icons.js";
 import { getBookingRequestStatusLabel, getReservationsForDate, sameDay, getReservationsForMonth, getReservationsForYear, getActiveReservations, getTotalNights, buildPlatformBreakdown, attachPhotoDragHandlers, createComparisonCard, renderBreakdownCard, renderPlatformCard, renderEmptyBreakdown, renderSimpleMetricCard, buildTopRooms, formatAverageNights } from "./report-utils.js";
 
-export function renderAlerts(state, elements) {
+export function renderAlerts(ctx) {
+  const { actions, elements, state } = ctx;
   const today = new Date();
   const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
   const alerts = [];
@@ -68,7 +69,7 @@ export function renderAlerts(state, elements) {
       icon: "users",
       title: `${arrivalsToday.length} arrivée${arrivalsToday.length > 1 ? "s" : ""} aujourd'hui`,
       body: arrivalsToday.map((r) => `${escapeHtml(r.clientName || "")} · ${escapeHtml(getRoomName(state, r.roomId))}`).join(" — "),
-      action: { label: "Voir les réservations", target: "reservations" },
+      action: { label: "Voir les réservations", focus: { label: "Arrivées aujourd'hui", ids: arrivalsToday.map((r) => String(r.id)) } },
     });
   }
   if (arrivalsTomorrow.length) {
@@ -77,7 +78,7 @@ export function renderAlerts(state, elements) {
       icon: "calendar",
       title: `${arrivalsTomorrow.length} arrivée${arrivalsTomorrow.length > 1 ? "s" : ""} demain`,
       body: arrivalsTomorrow.map((r) => `${escapeHtml(r.clientName || "")} · ${escapeHtml(getRoomName(state, r.roomId))}`).join(" — "),
-      action: { label: "Voir les réservations", target: "reservations" },
+      action: { label: "Voir les réservations", focus: { label: "Arrivées demain", ids: arrivalsTomorrow.map((r) => String(r.id)) } },
     });
   }
   if (departuresToday.length) {
@@ -86,6 +87,7 @@ export function renderAlerts(state, elements) {
       icon: "home",
       title: `${departuresToday.length} départ${departuresToday.length > 1 ? "s" : ""} aujourd'hui`,
       body: departuresToday.map((r) => `${escapeHtml(r.clientName || "")} · ${escapeHtml(getRoomName(state, r.roomId))}`).join(" — "),
+      action: { label: "Voir les réservations", focus: { label: "Départs aujourd'hui", ids: departuresToday.map((r) => String(r.id)) } },
     });
   }
   if (overduePayments.length) {
@@ -94,7 +96,7 @@ export function renderAlerts(state, elements) {
       icon: "creditCard",
       title: `${overduePayments.length} paiement${overduePayments.length > 1 ? "s" : ""} en retard`,
       body: overduePayments.slice(0, 2).map((r) => `${escapeHtml(r.clientName || "")}`).join(" · "),
-      action: { label: "Voir les réservations", target: "reservations" },
+      action: { label: "Voir les réservations", focus: { label: "Paiements en retard", ids: overduePayments.map((r) => String(r.id)) } },
     });
   }
   if (pendingReservations.length) {
@@ -103,7 +105,7 @@ export function renderAlerts(state, elements) {
       icon: "bell",
       title: `${pendingReservations.length} réservation${pendingReservations.length > 1 ? "s" : ""} en attente`,
       body: pendingReservations.slice(0, 2).map((r) => `${escapeHtml(r.clientName || "")}`).join(" · "),
-      action: { label: "Voir les réservations", target: "reservations" },
+      action: { label: "Voir les réservations", focus: { label: "Réservations en attente", ids: pendingReservations.map((r) => String(r.id)) } },
     });
   }
   if (missingContact.length) {
@@ -112,6 +114,7 @@ export function renderAlerts(state, elements) {
       icon: "user",
       title: `${missingContact.length} contact${missingContact.length > 1 ? "s" : ""} manquant${missingContact.length > 1 ? "s" : ""}`,
       body: missingContact.slice(0, 2).map((r) => escapeHtml(r.bookingName || r.clientName || "")).join(" · "),
+      action: { label: "Voir les réservations", focus: { label: "Contacts manquants", ids: missingContact.map((r) => String(r.id)) } },
     });
   }
 
@@ -139,7 +142,7 @@ export function renderAlerts(state, elements) {
   }
 
   elements.alertsList.innerHTML = alerts
-    .map((alert) => `
+    .map((alert, index) => `
       <div class="alert-card${alert.tone === "accent" ? " is-accent" : ""}">
         <div class="alert-card-body">
           <div class="alert-card-icon tone-${alert.tone}">${icon(alert.icon, 20)}</div>
@@ -150,16 +153,20 @@ export function renderAlerts(state, elements) {
           </div>
         </div>
         ${alert.action ? `<div class="alert-actions">
-          <button class="alert-action is-primary" type="button" data-alert-target="${escapeHtml(alert.action.target)}">${escapeHtml(alert.action.label)}</button>
+          <button class="alert-action is-primary" type="button" data-alert-index="${index}">${escapeHtml(alert.action.label)}</button>
         </div>` : ""}
       </div>
     `)
     .join("");
 
-  elements.alertsList.querySelectorAll("[data-alert-target]").forEach((button) => {
+  elements.alertsList.querySelectorAll("[data-alert-index]").forEach((button) => {
     button.addEventListener("click", () => {
-      const tab = button.dataset.alertTarget;
-      document.querySelectorAll(`.tab-button[data-tab="${tab}"]`).forEach((btn) => btn.click());
+      const { focus, target } = alerts[Number(button.dataset.alertIndex)].action;
+      if (focus) {
+        actions.focusReservations(focus);
+      } else {
+        actions.setActiveTab(target);
+      }
     });
   });
 }

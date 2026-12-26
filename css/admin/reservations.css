@@ -19,7 +19,6 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: rgba(255, 255, 255, 0.78);
-  cursor: pointer;
   transition:
     border-color 0.18s ease,
     box-shadow 0.18s ease,
@@ -27,14 +26,9 @@
 }
 
 .reservation-card:hover,
-.reservation-card:focus-visible {
+.reservation-card:focus-within {
   border-color: rgba(139, 106, 61, 0.28);
   box-shadow: 0 10px 26px rgba(139, 106, 61, 0.1);
-}
-
-.reservation-card:focus-visible {
-  outline: 3px solid rgba(139, 106, 61, 0.18);
-  outline-offset: 3px;
 }
 
 .reservation-card header,
@@ -275,7 +269,7 @@
   transition: box-shadow .15s ease, border-color .15s ease;
 }
 .reservation-card:hover,
-.reservation-card:focus-visible {
+.reservation-card:focus-within {
   border-color: var(--rule-strong);
   box-shadow: var(--shadow-float);
 }
@@ -497,8 +491,46 @@
   padding: 16px 18px;
 }
 
+.reservation-card-summary {
+  cursor: pointer;
+}
+
+.reservation-card-summary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+  border-radius: 8px;
+}
+
 .reservation-summary-main {
   min-width: 0;
+}
+
+.contact-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.admin-body .contact-links .btn {
+  text-decoration: none;
+}
+
+.contact-links .btn span {
+  color: inherit;
+}
+
+.reservations-focus {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 8px;
+  background: var(--accent-tint);
+  color: var(--accent-deep);
+  font-weight: 700;
 }
 
 .reservation-card h3,
@@ -849,5 +881,21 @@
 
   .admin-body .reservation-summary-end {
     gap: 12px;
+  }
+}
+
+.reservation-details .contact-links {
+  padding: 0;
+  background: none;
+  overflow: visible;
+}
+
+@media (max-width: 780px) {
+  .reservations-toolbar-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .reservations-search {
+    grid-column: 1 / -1;
   }
 }

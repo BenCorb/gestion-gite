@@ -37,6 +37,18 @@ export function sumCollectedRevenue(reservations) {
   }, 0);
 }
 
+export function pluralize(count, singular, plural = `${singular}s`) {
+  return `${count} ${Math.abs(Number(count)) >= 2 ? plural : singular}`;
+}
+
+// Extrait un numéro et une adresse d'un champ de contact libre.
+export function parseContact(contact) {
+  const text = String(contact || "");
+  const email = text.match(/[^\s@,;<>()]+@[^\s@,;<>()]+\.[^\s@,;<>()]+/)?.[0] || "";
+  const phone = (text.replace(email, " ").match(/\+?\d[\d\s().-]{6,}\d/)?.[0] || "").replace(/(?!^\+)\D/g, "");
+  return { email, phone: phone.replace("+", "").length >= 8 ? phone : "" };
+}
+
 export function countBy(items, getKey) {
   return items.reduce((accumulator, item) => {
     const key = getKey(item);
@@ -169,7 +181,7 @@ export function getReservationsByType(state, type) {
 
 export function getCalendarLabel(entry) {
   if (getEntryType(entry) === "block") {
-    return "Blocage";
+    return entry.bookingName || "Blocage";
   }
   return entry.clientName || entry.bookingName;
 }
@@ -193,7 +205,7 @@ export function matchesQuickFilter(filter, reservation, today = new Date()) {
     return isDateInStay(today, reservation.arrivalDate, reservation.departureDate);
   }
   if (filter === "upcoming") {
-    return arrival >= stripTime(today);
+    return departure >= stripTime(today);
   }
   if (filter === "month") {
     return `${arrival.getFullYear()}-${arrival.getMonth()}` === currentMonthKey;
