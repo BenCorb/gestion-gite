@@ -230,6 +230,21 @@ class HttpIntegrationTests(unittest.TestCase):
         self.assertEqual(status, 429)
         self.assertIn("tentatives", payload["error"].lower())
 
+    def test_admin_pages_only_allow_their_own_scripts(self):
+        cookie = self.login()
+        for path, headers, page in (("/gestion/", {}, "login.html"), ("/gestion/app", {"Cookie": cookie}, "index.html")):
+            with self.subTest(path=path):
+                status, resp_headers, _ = self.request("GET", path, headers=headers)
+                self.assertEqual(status, 200)
+                script_src = next(
+                    directive
+                    for directive in resp_headers["Content-Security-Policy"].split("; ")
+                    if directive.startswith("script-src")
+                )
+                self.assertNotIn("unsafe-inline", script_src)
+                inline_scripts = (srv.BASE_DIR / page).read_text(encoding="utf-8").count("<script>")
+                self.assertEqual(script_src.count("'sha256-"), inline_scripts)
+
     def test_state_requires_auth_and_expired_session_is_rejected(self):
         status, _, _ = self.request("GET", "/api/state")
         self.assertEqual(status, 401)

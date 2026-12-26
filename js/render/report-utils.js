@@ -137,6 +137,20 @@ export function buildRoomOccupancy(state, year) {
   });
 }
 
+// Refuser une demande garde une trace sous forme de réservation annulée : ce n'est pas
+// l'annulation d'un séjour, elle ne doit donc pas compter dans le bilan.
+export function isRefusedRequest(state, reservation) {
+  if (reservation.status !== "cancelled") return false;
+  return (state.bookingRequests || []).some(
+    (request) =>
+      request.status === "rejected" &&
+      request.roomId === reservation.roomId &&
+      request.arrivalDate === reservation.arrivalDate &&
+      request.departureDate === reservation.departureDate &&
+      request.guestName === reservation.clientName,
+  );
+}
+
 export function buildCancellationSummary(reservations) {
   const cancelled = reservations.filter((reservation) => reservation.status === "cancelled");
   return {

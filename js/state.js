@@ -24,6 +24,7 @@ export const state = {
   planningDate: new Date(),
   requestDraftId: "",
   requestDraftMode: "quick",
+  requestDraftValues: null,
 };
 
 export const elements = {};

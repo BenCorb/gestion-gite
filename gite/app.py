@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import collections
 import json
 import logging
@@ -1749,6 +1750,28 @@ def send_booking_notification(request: dict, notifications: dict) -> None:
         logger.error("Failed to send notification email: %s", exc)
 
 
+def admin_content_security_policy(page: str) -> str:
+    """CSP des pages de gestion : seuls nos fichiers JS et les scripts écrits dans la page s'exécutent."""
+    html = (BASE_DIR / page.lstrip("/")).read_text(encoding="utf-8")
+    hashes = " ".join(
+        f"'sha256-{base64.b64encode(hashlib.sha256(script.encode('utf-8')).digest()).decode('ascii')}'"
+        for script in re.findall(r"<script>(.*?)</script>", html, re.DOTALL)
+    )
+    return "; ".join(
+        [
+            "default-src 'self'",
+            f"script-src 'self' {hashes}".strip(),
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+            "font-src 'self' https://fonts.gstatic.com",
+            "img-src 'self' data: blob: https:",
+            "object-src 'none'",
+            "base-uri 'none'",
+            "form-action 'self'",
+            "frame-ancestors 'self'",
+        ]
+    )
+
+
 class AppHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(BASE_DIR), **kwargs)
@@ -2168,6 +2191,8 @@ class AppHandler(SimpleHTTPRequestHandler):
         path = getattr(self, "path", "") or ""
         if path.startswith("/api/") or path in {"/login.html", "/index.html"} or path.startswith("/gestion"):
             self.send_header("X-Robots-Tag", "noindex, nofollow")
+        if path in {"/login.html", "/index.html"}:
+            self.send_header("Content-Security-Policy", admin_content_security_policy(path))
         if path.startswith("/api/"):
             self.send_header("Cache-Control", "no-store")
         elif path.startswith("/uploads/"):

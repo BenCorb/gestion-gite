@@ -22,7 +22,7 @@ import {
   sumRecognizedRevenue,
 } from "../utils.js";
 import { icon } from "../icons.js";
-import { getBookingRequestStatusLabel, getReservationsForDate, sameDay, getReservationsForMonth, getReservationsForYear, getActiveReservations, getTotalNights, buildPlatformBreakdown, buildBookingOriginSplit, buildRoomOccupancy, buildCancellationSummary, formatPercent, renderBookingOriginSplit, attachPhotoDragHandlers, createComparisonCard, renderBreakdownCard, renderPlatformCard, renderEmptyBreakdown, renderSimpleMetricCard, buildTopRooms, formatAverageNights } from "./report-utils.js";
+import { getBookingRequestStatusLabel, getReservationsForDate, sameDay, getReservationsForMonth, getReservationsForYear, getActiveReservations, getTotalNights, buildPlatformBreakdown, buildBookingOriginSplit, buildRoomOccupancy, buildCancellationSummary, isRefusedRequest, formatPercent, renderBookingOriginSplit, attachPhotoDragHandlers, createComparisonCard, renderBreakdownCard, renderPlatformCard, renderEmptyBreakdown, renderSimpleMetricCard, buildTopRooms, formatAverageNights } from "./report-utils.js";
 
 export function initializeReportControls(state, elements) {
   const today = new Date();
@@ -105,7 +105,7 @@ function renderMonthlyReport(state, elements) {
       (stat) => `
         <article class="stat-card">
           <span class="label">${stat.label}</span>
-          <strong>${stat.value}</strong>
+          <strong>${escapeHtml(stat.value)}</strong>
         </article>
       `,
     )
@@ -193,7 +193,7 @@ function renderYearlyReport(state, elements) {
       (stat) => `
         <article class="stat-card">
           <span class="label">${stat.label}</span>
-          <strong>${stat.value}</strong>
+          <strong>${escapeHtml(stat.value)}</strong>
         </article>
       `,
     )
@@ -227,7 +227,9 @@ function renderYearlyReport(state, elements) {
     )
     .join("");
 
-  const cancellations = buildCancellationSummary(reservations);
+  const cancellations = buildCancellationSummary(
+    reservations.filter((reservation) => !isRefusedRequest(state, reservation)),
+  );
   elements.yearlyCancellations.innerHTML = cancellations.count
     ? [
         renderSimpleMetricCard("Réservations annulées", String(cancellations.count), `${formatPercent(cancellations.rate)} des réservations`),
