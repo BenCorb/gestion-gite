@@ -3,6 +3,7 @@ export const elements = {
   heroImage: document.getElementById("public-hero-image"),
   heroEyebrow: document.getElementById("public-hero-eyebrow"),
   topnavBrandText: document.getElementById("public-topnav-brand-text"),
+  langSwitch: document.getElementById("lang-switch"),
   headline: document.getElementById("public-headline"),
   subtitle: document.getElementById("public-subtitle"),
   intro: document.getElementById("public-intro"),

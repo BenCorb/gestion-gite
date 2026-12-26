@@ -54,7 +54,9 @@ function bindEvents() {
   const hasRestoredDates = restoreDatesAfterLanguageSwitch();
   initializeAvailabilityCalendar();
   if (hasRestoredDates) fetchAvailability();
-  document.querySelectorAll(".lang-switch a").forEach((link) => link.addEventListener("click", keepDatesForLanguageSwitch));
+  elements.langSwitch.addEventListener("click", handleLanguageClick);
+  // Retour arrière : la page gardée en mémoire a encore la pastille sur l'autre langue.
+  window.addEventListener("pageshow", () => { elements.langSwitch.dataset.active = lang; });
   // Render footer year + initial date display
   if (elements.footerYear) elements.footerYear.textContent = String(new Date().getFullYear());
   syncAvailabilityDisplay();
@@ -80,6 +82,18 @@ function bindEvents() {
 }
 
 const LANGUAGE_SWITCH_DATES_KEY = "gestion-gite.language-switch-dates";
+
+function handleLanguageClick(event) {
+  const link = event.target.closest("a");
+  if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  if (link.lang === lang) return;
+  keepDatesForLanguageSwitch();
+  elements.langSwitch.dataset.active = link.lang;
+  // Laisse la pastille glisser avant de changer de page.
+  const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 260;
+  window.setTimeout(() => window.location.assign(link.href), delay);
+}
 
 function keepDatesForLanguageSwitch() {
   try {

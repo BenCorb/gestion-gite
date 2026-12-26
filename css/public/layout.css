@@ -515,45 +515,91 @@ html { scroll-behavior: smooth; }
 
 /* ── Choix de la langue ────────────────────────────────────────────── */
 .lang-switch {
-  display: flex;
-  flex: 0 0 auto;
-  padding: 3px;
-  border: 1px solid var(--rule-strong);
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  flex: none;
+  padding: 4px;
   border-radius: 999px;
+  background: var(--paper-2);
+  box-shadow: inset 0 0 0 1px var(--rule), inset 0 1px 3px rgba(29, 24, 20, .08);
 }
+/* Pastille qui glisse sous la langue active */
+.lang-switch::before {
+  content: "";
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc(50% - 4px);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 2px 8px rgba(29, 24, 20, .16), 0 0 0 1px var(--rule);
+  transition: transform .32s cubic-bezier(.3, 1.35, .5, 1);
+}
+.lang-switch[data-active="en"]::before { transform: translateX(100%); }
 .lang-switch a {
   position: relative;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 34px;
-  height: 28px;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px 0 8px;
   border-radius: 999px;
-  color: var(--ink-2);
-  font-size: 12px;
+  color: var(--ink-3);
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.4px;
+  letter-spacing: .3px;
   text-decoration: none;
+  transition: color .2s ease;
+}
+.lang-switch a::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: center / cover;
+  box-shadow: 0 0 0 1px rgba(29, 24, 20, .14);
+  opacity: .7;
+  transition: opacity .2s ease, transform .32s cubic-bezier(.3, 1.35, .5, 1);
+}
+.lang-switch a[lang="fr"]::before {
+  background-image: linear-gradient(90deg, #21468b 33.3%, #fff 33.3% 66.6%, #d8303f 66.6%);
+}
+.lang-switch a[lang="en"]::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%2321468b' d='M0 0h40v40H0z'/%3E%3Cpath stroke='%23fff' stroke-width='8' d='M0 0l40 40M40 0L0 40'/%3E%3Cpath stroke='%23d8303f' stroke-width='3' d='M0 0l40 40M40 0L0 40'/%3E%3Cpath stroke='%23fff' stroke-width='13' d='M20 0v40M0 20h40'/%3E%3Cpath stroke='%23d8303f' stroke-width='7' d='M20 0v40M0 20h40'/%3E%3C/svg%3E");
 }
 /* Zone de 44 px pour le doigt, sans agrandir le bouton. */
 .lang-switch a::after {
   content: "";
   position: absolute;
-  inset: -8px 0;
+  inset: -5px 0;
 }
-.lang-switch a:hover { color: var(--accent-deep); }
-.lang-switch a[aria-current] {
-  background: var(--accent);
-  color: #fff;
+.lang-switch a:hover::before { opacity: 1; transform: scale(1.1); }
+.lang-switch[data-active="fr"] a[lang="fr"],
+.lang-switch[data-active="en"] a[lang="en"] { color: var(--ink); }
+.lang-switch[data-active="fr"] a[lang="fr"]::before,
+.lang-switch[data-active="en"] a[lang="en"]::before { opacity: 1; }
+
+/* Sur téléphone, l'en-tête est plein : le bouton flotte sur la photo et s'efface au défilement. */
+@media (max-width: 600px) {
+  .lang-switch {
+    position: absolute;
+    top: calc(100% + 12px);
+    right: 12px;
+    background: rgba(250, 246, 238, .86);
+    box-shadow: var(--shadow-float), inset 0 0 0 1px rgba(255, 255, 255, .6);
+    transition: opacity .2s ease, transform .2s ease, visibility .2s;
+  }
+  .public-topnav.is-scrolled .lang-switch {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-8px);
+  }
 }
-/* Sur téléphone, seule l'autre langue est proposée. */
-@media (max-width: 480px) {
-  .lang-switch a[aria-current] { display: none; }
-  .lang-switch a::after { inset: -8px -5px; }
-}
-@media (max-width: 380px) {
-  .lang-switch { padding: 0; }
-  .lang-switch a { min-width: 28px; font-size: 11px; }
-  .lang-switch a::after { inset: -8px; }
-  .public-topnav .public-topnav-brand { font-size: 17.5px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lang-switch,
+  .lang-switch *,
+  .lang-switch::before,
+  .lang-switch a::before { transition: none; }
 }
