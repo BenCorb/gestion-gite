@@ -19,6 +19,7 @@
     <link rel="stylesheet" href="/css/admin/calendar-planning.css" />
     <link rel="stylesheet" href="/css/admin/reports.css" />
     <link rel="stylesheet" href="/css/admin/settings.css" />
+    <link rel="stylesheet" href="/css/admin/phone.css" />
   </head>
   <body class="admin-body">
     <div class="admin-shell">
@@ -81,6 +82,13 @@
           </div>
         </header>
 
+        <div class="admin-topbar" id="admin-topbar">
+          <span class="admin-topbar-title" id="phone-topbar-title" aria-hidden="true"></span>
+          <button class="admin-topbar-new" id="phone-new-button" type="button" aria-label="Nouvelle réservation">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+        </div>
+
         <nav class="admin-tabs" aria-label="Navigation principale">
           <div class="admin-tabs-bar">
             <span class="admin-tabs-pill" aria-hidden="true"></span>
@@ -109,6 +117,7 @@
               <svg class="admin-more-close" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
             </summary>
             <div class="admin-mobile-more-menu">
+              <p class="admin-more-property"><strong id="property-title-menu">Mon gîte</strong><span id="sync-status-menu">Synchronisé</span></p>
               <button class="tab-button admin-tab admin-tab-overflow" data-tab="planning" type="button">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3L3 5v16l6-2 6 2 6-2V3l-6 2-6-2z"/><path d="M9 3v16M15 5v16"/></svg>
                 <span>Planning</span>
@@ -121,11 +130,21 @@
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>
                 <span>Paramètres</span>
               </button>
+              <hr />
+              <button class="admin-more-action" id="phone-refresh-button" type="button">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 11-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+                <span>Actualiser</span>
+              </button>
+              <button class="admin-more-action" id="phone-logout-button" type="button">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+                <span>Déconnexion</span>
+              </button>
             </div>
           </details>
         </nav>
 
         <main class="admin-main-content">
+        <h1 class="phone-title" id="phone-title">Alertes</h1>
         <section class="tab-panel" id="tab-reservations">
           <div class="tab-section-header">
             <div>
@@ -156,15 +175,15 @@
               </select>
             </label>
           </div>
-          <div class="chips" id="quick-filters">
-            <button class="chip filter-chip" data-filter="all" type="button" aria-pressed="true">Tout</button>
-            <button class="chip filter-chip" data-filter="today" type="button" aria-pressed="false">Aujourd'hui</button>
-            <button class="chip filter-chip" data-filter="upcoming" type="button" aria-pressed="false">En cours et à venir</button>
-            <button class="chip filter-chip" data-filter="month" type="button" aria-pressed="false">Ce mois</button>
-            <button class="chip filter-chip" data-filter="pending" type="button" aria-pressed="false">En attente</button>
-            <button class="chip filter-chip" data-filter="to-pay" type="button" aria-pressed="false">À payer</button>
-            <button class="chip filter-chip" data-filter="paid" type="button" aria-pressed="false">Payées</button>
-            <button class="chip filter-chip" data-filter="blocks" type="button" aria-pressed="false">Blocages</button>
+          <div class="chips" id="quick-filters" data-glide>
+            <button class="chip filter-chip" data-filter="all" type="button" aria-pressed="true"><span>Tout</span></button>
+            <button class="chip filter-chip" data-filter="today" type="button" aria-pressed="false"><span>Aujourd'hui</span></button>
+            <button class="chip filter-chip" data-filter="upcoming" type="button" aria-pressed="false"><span>En cours et à venir</span></button>
+            <button class="chip filter-chip" data-filter="month" type="button" aria-pressed="false"><span>Ce mois</span></button>
+            <button class="chip filter-chip" data-filter="pending" type="button" aria-pressed="false"><span>En attente</span></button>
+            <button class="chip filter-chip" data-filter="to-pay" type="button" aria-pressed="false"><span>À payer</span></button>
+            <button class="chip filter-chip" data-filter="paid" type="button" aria-pressed="false"><span>Payées</span></button>
+            <button class="chip filter-chip" data-filter="blocks" type="button" aria-pressed="false"><span>Blocages</span></button>
           </div>
           <div class="reservations-focus is-hidden" id="reservations-focus" role="status">
             <span></span>
@@ -634,13 +653,15 @@
         role="dialog"
         aria-modal="true"
         aria-labelledby="reservation-modal-title"
+        tabindex="-1"
       >
-        <button class="modal-close-button" id="close-reservation-modal-button" type="button" aria-label="Fermer">
-          ×
+        <button class="modal-close-button" id="close-reservation-modal-button" type="button" aria-label="Annuler et fermer">
+          <span class="wide-only">×</span>
+          <span class="phone-only">Annuler</span>
         </button>
         <div class="panel-heading reservation-modal-heading">
           <div>
-            <h2 id="reservation-modal-title">Réservation</h2>
+            <h2 id="reservation-modal-title"><span class="wide-only">Réservation</span><span class="phone-only" id="reservation-modal-phone-title">Nouveau séjour</span></h2>
             <p>Ajoutez, modifiez et vérifiez les séjours chambre par chambre.</p>
           </div>
           <span class="badge" id="form-mode-badge">Nouveau</span>
@@ -650,55 +671,72 @@
           <input type="hidden" id="reservation-id" />
           <input type="hidden" id="reservation-group-id" />
 
-          <label>
+          <label class="wide-only">
             <span>Type</span>
             <select id="booking-type" name="bookingType" required>
               <option value="reservation">Réservation</option>
               <option value="block">Blocage</option>
             </select>
           </label>
+          <div class="phone-only phone-segments" style="--order: 1" role="group" aria-label="Type" data-choice="booking-type" data-glide></div>
 
-          <label>
+          <label class="wide-only">
             <span>Chambre</span>
             <select id="room-id" name="roomId" required></select>
           </label>
+          <div class="phone-only phone-field reservation-only-field" style="--order: 2" role="group" aria-labelledby="phone-room-label">
+            <h3 id="phone-room-label">Chambre</h3>
+            <div class="phone-choices" data-choice="room-id" data-glide></div>
+          </div>
 
-          <label class="full-width block-only-field is-hidden">
+          <label class="full-width block-only-field is-hidden" style="--order: 6">
             <span>Titre du blocage</span>
             <input id="block-title" name="blockTitle" type="text" placeholder="Travaux piscine" />
           </label>
 
-          <div class="full-width block-only-field is-hidden">
+          <div class="full-width block-only-field is-hidden" style="--order: 2">
             <span class="field-label">Chambres à bloquer</span>
             <div id="block-rooms-selector" class="checkbox-grid"></div>
           </div>
+          <p class="phone-only phone-error" style="--order: 3" data-error="rooms" role="alert" hidden></p>
 
-          <label>
+          <label class="wide-only">
             <span>Date d'arrivée</span>
             <input id="arrival-date" name="arrivalDate" type="date" required />
           </label>
 
-          <label>
+          <label class="wide-only">
             <span>Date de départ</span>
             <input id="departure-date" name="departureDate" type="date" required />
           </label>
+          <div class="phone-only phone-field" style="--order: 4" role="group" aria-labelledby="phone-dates-label">
+            <h3 id="phone-dates-label">Dates</h3>
+            <div class="phone-date-picker" id="phone-date-picker"></div>
+          </div>
+          <p class="phone-only phone-error" style="--order: 5" data-error="dates" role="alert" hidden></p>
 
-          <label class="reservation-only-field">
+          <label class="reservation-only-field" style="--order: 6">
             <span>Nom du client</span>
             <input id="client-name" name="clientName" type="text" required />
           </label>
 
-          <label class="reservation-only-field">
+          <label class="reservation-only-field phone-joined-field" style="--order: 7">
             <span>Contact client</span>
-            <input id="client-contact" name="clientContact" type="text" required />
+            <input id="client-contact" name="clientContact" type="text" placeholder="Téléphone ou email" required />
           </label>
+          <p class="phone-only phone-error" style="--order: 8" data-error="client" role="alert" hidden></p>
 
-          <label class="reservation-only-field">
+          <label class="reservation-only-field wide-only">
             <span>Plateforme</span>
             <select id="platform" name="platform" required></select>
           </label>
+          <div class="phone-only phone-field reservation-only-field" style="--order: 9" role="group" aria-labelledby="phone-platform-label">
+            <h3 id="phone-platform-label">Plateforme</h3>
+            <div class="phone-choices" data-choice="platform" data-glide></div>
+          </div>
+          <p class="phone-only phone-error" style="--order: 10" data-error="platform" role="alert" hidden></p>
 
-          <label class="reservation-only-field">
+          <label class="reservation-only-field wide-only">
             <span>Statut</span>
             <select id="reservation-status" name="reservationStatus">
               <option value="pending">En attente</option>
@@ -707,20 +745,27 @@
               <option value="cancelled">Annulée</option>
             </select>
           </label>
+          <div class="phone-only phone-field reservation-only-field" style="--order: 13" role="group" aria-labelledby="phone-status-label">
+            <h3 id="phone-status-label">Statut</h3>
+            <div class="phone-segments" data-choice="reservation-status" data-glide></div>
+          </div>
 
-          <label class="reservation-only-field">
+          <label class="reservation-only-field phone-amount-field" style="--order: 11">
             <span>Montant</span>
             <input
               id="amount"
               name="amount"
               type="number"
+              inputmode="decimal"
               step="0.01"
               min="0"
               required
             />
+            <small class="phone-only" id="amount-per-night"></small>
           </label>
+          <p class="phone-only phone-error" style="--order: 12" data-error="amount" role="alert" hidden></p>
 
-          <label class="reservation-only-field cancelled-only-field is-hidden">
+          <label class="reservation-only-field cancelled-only-field is-hidden" style="--order: 14">
             <span>Frais d'annulation encaissés</span>
             <input
               id="cancellation-fee"
@@ -732,16 +777,17 @@
             />
           </label>
 
-          <label class="full-width">
+          <label class="full-width" style="--order: 15">
             <span>Commentaire</span>
             <textarea id="comment" name="comment" rows="4"></textarea>
           </label>
 
-          <div class="form-actions full-width">
+          <div class="form-actions full-width" style="--order: 16">
+            <p class="phone-only" id="phone-form-summary" aria-live="polite"></p>
             <button class="primary-button" type="submit" id="save-reservation-button">
               Enregistrer
             </button>
-            <button class="secondary-button" type="button" id="cancel-form-button">
+            <button class="secondary-button wide-only" type="button" id="cancel-form-button">
               Annuler
             </button>
           </div>

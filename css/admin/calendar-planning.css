@@ -198,47 +198,8 @@
     justify-self: stretch;
   }
 
-  .admin-body .calendar-scroll {
-    display: block;
-    width: 100%;
-    overflow-x: hidden;
-    padding-bottom: 0;
-  }
-
-  .admin-body .calendar-grid {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 4px;
-    width: 100%;
-    min-width: 0;
-  }
-
-  .admin-body .calendar-weekday {
-    padding: 8px 2px;
-    border-radius: 6px;
-    font-size: 11px;
-  }
-
-  .admin-body .calendar-cell {
-    min-height: 76px;
-    padding: 6px 4px;
-    border-radius: 7px;
-    gap: 3px;
-    line-height: 1.1;
-  }
-
-  .admin-body .calendar-day {
-    font-size: 13px;
-    line-height: 1;
-  }
-
-  .admin-body .calendar-day-entries {
-    gap: 2px;
-    margin-top: 2px;
-  }
-
 }
 
-/* Calendrier : pastilles sur téléphone, noms sur ordinateur */
 .calendar-legend {
   display: flex;
   flex-wrap: wrap;
@@ -330,34 +291,6 @@
 
   .calendar-agenda {
     margin-top: 0;
-  }
-}
-
-@media (max-width: 780px) {
-  .admin-body .calendar-day-entries {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-  }
-
-  .admin-body .calendar-chip:not(.calendar-chip-more) {
-    width: 10px;
-    height: 10px;
-    padding: 0;
-    border-radius: 50%;
-    background: var(--room-color);
-    border-color: color-mix(in srgb, var(--room-color) 60%, black);
-  }
-
-  .admin-body .calendar-chip:not(.calendar-chip-more) > * {
-    display: none;
-  }
-
-  .admin-body .calendar-chip-more {
-    width: auto;
-    padding: 0 3px;
-    font-size: 11px;
-    line-height: 1;
   }
 }
 
@@ -506,7 +439,7 @@
 }
 
 .stay-sheet::backdrop {
-  background: rgba(29, 24, 20, 0.45);
+  background: rgba(29, 24, 20, calc(0.45 * var(--sheet-dim, 1)));
 }
 
 .stay-sheet-header {
@@ -557,7 +490,7 @@
   flex: 1;
 }
 
-@media (max-width: 780px) {
+@media (max-width: 1023px) {
   .stay-sheet {
     width: 100%;
     max-width: 100%;

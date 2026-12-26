@@ -274,3 +274,103 @@
 }
 .toast.is-error { background: var(--danger); }
 .toast.is-success { background: var(--positive); }
+
+/* ════════════════════════════════════════════════════════════════════════
+   Indicateur glissant (js/glide.js) : fond du bouton, indicateur, puis texte
+   ════════════════════════════════════════════════════════════════════════ */
+
+[data-glide] {
+  position: relative;
+  isolation: isolate;
+}
+.glide-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+[data-glide] button > span {
+  position: relative;
+  z-index: 2;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glide-indicator {
+    transition:
+      transform 0.38s cubic-bezier(0.3, 1.12, 0.4, 1),
+      width 0.38s cubic-bezier(0.3, 1.12, 0.4, 1),
+      height 0.2s;
+  }
+  [data-glide] button > span { transition: color 0.2s; }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   Question de confirmation (js/confirm-dialog.js)
+   ════════════════════════════════════════════════════════════════════════ */
+
+.confirm-dialog {
+  box-sizing: border-box;
+  width: min(400px, 100%);
+  max-width: 100%;
+  padding: 16px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-family: var(--font-body);
+}
+.confirm-dialog::backdrop { background: rgba(29, 24, 20, 0.45); }
+.confirm-dialog form {
+  display: grid;
+  gap: 8px;
+}
+.confirm-dialog-card {
+  padding: 20px 18px 6px;
+  border-radius: 22px;
+  background: var(--surface);
+  text-align: center;
+}
+.confirm-dialog .confirm-dialog-card h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 900;
+}
+.confirm-dialog p {
+  margin: 4px 0 14px;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+.confirm-dialog form button {
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.confirm-dialog form .confirm-dialog-danger {
+  box-shadow: 0 -1px 0 var(--rule);
+  color: var(--danger-deep);
+}
+.confirm-dialog form .confirm-dialog-cancel {
+  border-radius: 18px;
+  background: var(--accent);
+  color: #fff;
+}
+.confirm-dialog button:focus-visible {
+  outline: 2px solid var(--accent-deep);
+  outline-offset: 2px;
+}
+@media (max-width: 1023px) {
+  .confirm-dialog {
+    margin: auto auto 0;
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .confirm-dialog[open] { animation: confirm-dialog-open 0.24s ease-out; }
+}
+@keyframes confirm-dialog-open {
+  from { opacity: 0; transform: translateY(40px); }
+}

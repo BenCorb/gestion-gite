@@ -26,8 +26,9 @@ import { getBookingRequestStatusLabel, getReservationsForDate, sameDay, getReser
 export function renderHeader(state, elements) {
   const name = state.settings.propertyName;
   elements.propertyTitle.textContent = name;
-  const sidebarBrand = document.getElementById("property-title-sidebar");
-  if (sidebarBrand) sidebarBrand.textContent = name;
+  ["property-title-sidebar", "property-title-menu"].forEach((id) => {
+    document.getElementById(id).textContent = name;
+  });
   document.title = `${name} — Gestion`;
   if (state.lastSyncedAt) {
     const syncText = `Synchronisé à ${state.lastSyncedAt.toLocaleTimeString("fr-FR", {
@@ -35,9 +36,27 @@ export function renderHeader(state, elements) {
       minute: "2-digit",
     })}`;
     elements.syncStatus.textContent = syncText;
-    const sidebarSync = document.getElementById("sync-status-sidebar");
-    if (sidebarSync) sidebarSync.textContent = syncText;
+    ["sync-status-sidebar", "sync-status-menu"].forEach((id) => {
+      document.getElementById(id).textContent = syncText;
+    });
   }
+}
+
+const PHONE_TITLES = {
+  alerts: "Alertes",
+  reservations: "Réservations",
+  requests: "Demandes",
+  planning: "Planning",
+  reports: "Bilans",
+  settings: "Paramètres",
+};
+
+// Grand titre des écrans sur téléphone, repris en petit dans la barre du haut au défilement.
+export function renderPhoneTitle(state, elements) {
+  const month = state.calendarDate.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+  const title = PHONE_TITLES[state.activeTab] || month.charAt(0).toUpperCase() + month.slice(1);
+  elements.phoneTitle.textContent = title;
+  elements.phoneTopbarTitle.textContent = title;
 }
 
 export function renderTabBadges(state) {

@@ -7,6 +7,7 @@ import { renderBookingRequests } from "./requests.js";
 import { renderReservationFormOptions, renderReservationsList } from "./reservations.js";
 import { renderSeoPanel, renderSettingsForm } from "./settings.js";
 
+export { renderPhoneTitle } from "./header.js";
 export { initializeReportControls } from "./reports.js";
 export { scrollPlanningToToday } from "./planning.js";
 export { renderReservationFormOptions } from "./reservations.js";
