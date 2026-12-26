@@ -194,4 +194,58 @@
   .breakdown-grid { grid-template-columns: 1fr 1fr; }
 }
 
-/* Settings */
+.report-card-select .field-select {
+  min-height: 44px;
+  font-size: 16px;
+}
+
+@media (max-width: 780px) {
+  .admin-body .report-stats .stat-card .label {
+    font-size: 13px;
+  }
+
+  /* Une ligne par indicateur : intitulé à gauche, valeur à droite. */
+  .admin-body .breakdown-grid {
+    gap: 0;
+    margin-top: 0;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+  }
+
+  .admin-body .breakdown-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    padding: 10px 12px;
+    border: 0;
+    border-bottom: 1px solid var(--rule);
+    border-radius: 0;
+    background: none;
+  }
+
+  .admin-body .breakdown-card:last-child {
+    border-bottom: 0;
+  }
+
+  .admin-body .breakdown-card > * {
+    grid-column: 1;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+
+  .admin-body .breakdown-card > .label,
+  .admin-body .breakdown-card > h3:first-child {
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .admin-body .breakdown-card > .label + h3,
+  .admin-body .breakdown-card > strong {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 15px;
+    text-align: right;
+  }
+}

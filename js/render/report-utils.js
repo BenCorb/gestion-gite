@@ -18,6 +18,7 @@ import {
   isDateInStay,
   matchesQuickFilter,
   parseIsoDate,
+  pluralize,
   sumRecognizedRevenue,
 } from "../utils.js";
 import { icon } from "../icons.js";
@@ -238,15 +239,13 @@ export function attachPhotoDragHandlers(container, type, actions) {
   });
 }
 
-export function createComparisonCard(label, currentValue, previousValue, unitOrCurrency, isCurrency = false, state = null) {
+export function createComparisonCard(label, currentValue, previousValue, unit, isCurrency = false, state = null) {
+  const format = (amount) => (isCurrency && state ? formatCurrency(state, amount) : pluralize(amount, unit));
   const delta = currentValue - previousValue;
-  const direction = delta > 0 ? "en hausse" : delta < 0 ? "en baisse" : "stable";
-  const formattedCurrent =
-    isCurrency && state ? formatCurrency(state, currentValue) : `${currentValue} ${unitOrCurrency}`.trim();
-  const formattedPrevious =
-    isCurrency && state ? formatCurrency(state, previousValue) : `${previousValue} ${unitOrCurrency}`.trim();
-  const formattedDelta =
-    isCurrency && state ? formatCurrency(state, Math.abs(delta)) : `${Math.abs(delta)} ${unitOrCurrency}`.trim();
+  const direction = delta > 0 ? "En hausse" : delta < 0 ? "En baisse" : "stable";
+  const formattedCurrent = format(currentValue);
+  const formattedPrevious = format(previousValue);
+  const formattedDelta = format(Math.abs(delta));
   return {
     label,
     value: formattedCurrent,
@@ -273,7 +272,7 @@ export function renderPlatformCard(state, { platform, reservations, revenue, sha
   return `
     <article class="breakdown-card">
       <h3>${escapeHtml(platform)}</h3>
-      <p>${reservations} réservation(s)</p>
+      <p>${pluralize(reservations, "réservation")}</p>
       <p>${share.toFixed(1).replace(".", ",")} % du CA</p>
       <strong>${formatCurrency(state, revenue)}</strong>
     </article>
@@ -314,5 +313,5 @@ export function buildTopRooms(state, reservations) {
 }
 
 export function formatAverageNights(value) {
-  return `${value.toFixed(1).replace(".", ",")} nuit(s)`;
+  return `${value.toFixed(1).replace(".", ",")} ${value >= 2 ? "nuits" : "nuit"}`;
 }

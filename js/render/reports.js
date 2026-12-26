@@ -18,6 +18,7 @@ import {
   isDateInStay,
   matchesQuickFilter,
   parseIsoDate,
+  pluralize,
   sumCollectedRevenue,
   sumRecognizedRevenue,
 } from "../utils.js";
@@ -128,13 +129,13 @@ function renderMonthlyReport(state, elements) {
       "Réservations",
       activeReservations.length,
       previousActiveReservations.length,
-      "réservation(s)",
+      "réservation",
     ),
     createComparisonCard(
       "Nuits",
       totalNights,
       getTotalNights(previousActiveReservations),
-      "nuit(s)",
+      "nuit",
     ),
     createComparisonCard(
       "CA prévu",
@@ -155,8 +156,8 @@ function renderMonthlyReport(state, elements) {
       ({ room, count, revenue, nights }) => `
         <article class="breakdown-card">
           <h3>${escapeHtml(room.name)}</h3>
-          <p>${count} réservation(s)</p>
-          <p>${nights} nuit(s)</p>
+          <p>${pluralize(count, "réservation")}</p>
+          <p>${pluralize(nights, "nuit")}</p>
           <strong>${formatCurrency(state, revenue)}</strong>
         </article>
       `,
@@ -203,8 +204,8 @@ function renderYearlyReport(state, elements) {
   const previousActiveReservations = getActiveReservations(previousReservations);
   elements.yearlyComparison.innerHTML = previousReservations.length
     ? [
-        createComparisonCard("Réservations", activeReservations.length, previousActiveReservations.length, "réservation(s)"),
-        createComparisonCard("Nuits", totalNights, getTotalNights(previousActiveReservations), "nuit(s)"),
+        createComparisonCard("Réservations", activeReservations.length, previousActiveReservations.length, "réservation"),
+        createComparisonCard("Nuits", totalNights, getTotalNights(previousActiveReservations), "nuit"),
         createComparisonCard(
           "CA prévu",
           totalRevenue,
@@ -223,7 +224,7 @@ function renderYearlyReport(state, elements) {
 
   elements.yearlyOccupancy.innerHTML = buildRoomOccupancy(state, year)
     .map(({ room, occupiedNights, availableNights, rate }) =>
-      renderSimpleMetricCard(room.name, formatPercent(rate), `${occupiedNights} nuit(s) sur ${availableNights} disponibles`),
+      renderSimpleMetricCard(room.name, formatPercent(rate), `${pluralize(occupiedNights, "nuit")} sur ${availableNights} disponibles`),
     )
     .join("");
 
@@ -242,9 +243,9 @@ function renderYearlyReport(state, elements) {
     : renderEmptyBreakdown("Aucune réservation cette année.");
 
   elements.yearlyRoomInsights.innerHTML = [
-    renderSimpleMetricCard("Plus réservée", topRooms.mostBooked?.room.name || "Aucune", `${topRooms.mostBooked?.count || 0} réservation(s)`),
+    renderSimpleMetricCard("Plus réservée", topRooms.mostBooked?.room.name || "Aucune", pluralize(topRooms.mostBooked?.count || 0, "réservation")),
     renderSimpleMetricCard("Plus rentable", topRooms.mostProfitable?.room.name || "Aucune", formatCurrency(state, topRooms.mostProfitable?.revenue || 0)),
-    renderSimpleMetricCard("Moins occupée", topRooms.leastOccupied?.room.name || "Aucune", `${topRooms.leastOccupied?.nights || 0} nuit(s)`),
+    renderSimpleMetricCard("Moins occupée", topRooms.leastOccupied?.room.name || "Aucune", pluralize(topRooms.leastOccupied?.nights || 0, "nuit")),
   ].join("");
 
   const rows = [];

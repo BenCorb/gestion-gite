@@ -303,7 +303,6 @@ body.modal-open {
 .admin-body h2,
 .admin-body h3 {
   margin: 0;
-  font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif;
   font-weight: 700;
   letter-spacing: 0.01em;
 }
@@ -368,7 +367,6 @@ body.modal-open {
 
 .admin-body .stat-card strong {
   font-size: 1.35rem;
-  font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif;
 }
 
 .admin-body .tab-button,
@@ -491,7 +489,7 @@ body.modal-open {
 }
 
 .admin-body .primary-button {
-  background: linear-gradient(135deg, var(--accent) 0%, #aa8450 100%);
+  background: var(--accent);
   color: #fffdf8;
   box-shadow: 0 12px 28px rgba(139, 106, 61, 0.22);
 }
@@ -537,7 +535,7 @@ body.modal-open {
 }
 
 .admin-body .filter-chip.active {
-  background: linear-gradient(135deg, var(--accent) 0%, #aa8450 100%);
+  background: var(--accent);
   color: #fffdf8;
 }
 
@@ -901,7 +899,7 @@ body.modal-open {
   --surface: #ffffff;
   --ink: #25231f;
   --ink-2: #5b6057;
-  --ink-3: #82877d;
+  --ink-3: #666b61;
   --rule: rgba(37, 35, 31, 0.1);
   --rule-strong: rgba(37, 35, 31, 0.18);
   --accent: #95613d;
@@ -1233,5 +1231,40 @@ body.modal-open {
   .admin-body .tab-button.admin-tab,
   .admin-more-trigger {
     font-size: 11px;
+  }
+}
+
+.admin-body .stat-card {
+  border-radius: 8px;
+  box-shadow: var(--shadow-card);
+}
+
+.admin-body #tab-alerts .admin-top-stats {
+  padding: 0;
+}
+
+.stat-card-value,
+.stat-card strong {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 1024px) {
+  .admin-body #tab-alerts .stats-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 780px) {
+  /* Le chiffre d'affaires prend toute la largeur pour ne jamais être coupé. */
+  .admin-body #tab-alerts .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-body #tab-alerts .stat-card:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .stat-card-meta {
+    white-space: normal;
   }
 }

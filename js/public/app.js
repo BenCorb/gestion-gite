@@ -277,7 +277,7 @@ function renderRoomCard(room) {
   const canRequestDirectly = room.bookingRequestsEnabled !== false;
 
   const dots = photos.length > 1
-    ? `<div class="public-room-card-dots" aria-label="Photo ${selectedIndex + 1} sur ${photos.length}">${photos.map((_, i) => `<span class="public-room-card-dot${i === selectedIndex ? " is-active" : ""}" aria-hidden="true"></span>`).join("")}</div>`
+    ? `<div class="public-room-card-dots" role="img" aria-label="Photo ${selectedIndex + 1} sur ${photos.length}">${photos.map((_, i) => `<span class="public-room-card-dot${i === selectedIndex ? " is-active" : ""}" aria-hidden="true"></span>`).join("")}</div>`
     : "";
 
   const arrows = photos.length > 1
@@ -427,7 +427,7 @@ function renderGiteCarousel(photos, fallbackAlt) {
     ${photos.length > 1 ? `
       <button class="public-room-card-carousel-prev" type="button" data-gite-direction="-1" aria-label="Photo précédente">${icon("chevronLeft", 16)}</button>
       <button class="public-room-card-carousel-next" type="button" data-gite-direction="1" aria-label="Photo suivante">${icon("chevronRight", 16)}</button>
-      <div class="public-room-card-dots" aria-label="Photo ${safeIndex + 1} sur ${photos.length}">
+      <div class="public-room-card-dots" role="img" aria-label="Photo ${safeIndex + 1} sur ${photos.length}">
         ${photos.map((_, i) => `<span class="public-room-card-dot${i === safeIndex ? " is-active" : ""}" aria-hidden="true"></span>`).join("")}
       </div>
     ` : ""}

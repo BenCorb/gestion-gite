@@ -43,7 +43,7 @@ export function renderReservationFormOptions(ctx) {
     .join("");
 
   const roomFilterOptions = [
-    `<option value="">Toutes les chambres</option>`,
+    `<option value="">Toutes</option>`,
     ...state.settings.rooms.map((room) => `<option value="${room.id}">${escapeHtml(room.name)}</option>`),
   ];
   elements.reservationFilterRoom.innerHTML = roomFilterOptions.join("");
@@ -136,7 +136,7 @@ export function renderReservationsList(ctx) {
       const isExpanded = state.expandedReservationIds.includes(reservationId);
       return `
         <article class="reservation-card ${isExpanded ? "is-expanded" : "is-collapsed"}">
-          <header
+          <div
             class="reservation-card-summary"
             role="button"
             tabindex="0"
@@ -169,7 +169,7 @@ export function renderReservationsList(ctx) {
               <span class="reservation-toggle-text">Détails</span>
               <span class="reservation-toggle-indicator" aria-hidden="true">${icon("chevronDown", 18)}</span>
             </div>
-          </header>
+          </div>
           <div class="reservation-collapsible ${isExpanded ? "" : "is-hidden"}" id="${detailsId}">
             <div class="reservation-details">
               <div>

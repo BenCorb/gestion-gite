@@ -269,7 +269,7 @@ export function renderSettingsForm(ctx) {
     .map(
       (platform, index) => `
         <div class="inline-editor">
-          <input type="text" data-platform-index="${index}" value="${escapeHtml(platform)}" />
+          <input type="text" aria-label="Plateforme ${index + 1}" data-platform-index="${index}" value="${escapeHtml(platform)}" />
           <button class="danger-button" type="button" data-delete-platform="${index}">Supprimer</button>
         </div>
       `,

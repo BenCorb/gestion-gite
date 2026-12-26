@@ -33,7 +33,12 @@
 }
 
 .calendar-cell.muted {
-  opacity: 0.45;
+  background: transparent;
+}
+
+.calendar-cell.muted .calendar-day {
+  color: var(--ink-3);
+  font-weight: 400;
 }
 
 .calendar-cell.today {
