@@ -139,6 +139,7 @@ export function createActions(ctx) {
       button.addEventListener("click", () => setActiveTab(button.dataset.tab));
     });
     window.addEventListener("hashchange", () => setActiveTab(getTabFromAddress()));
+    bindMobileTabBar();
     state.activeTab = getTabFromAddress();
 
     elements.quickFilters.forEach((button) => {
@@ -1088,6 +1089,42 @@ export function createActions(ctx) {
     return elements.tabButtons.some((button) => button.dataset.tab === tabName) ? tabName : "alerts";
   }
 
+  function bindMobileTabBar() {
+    const tabBar = document.querySelector(".admin-tabs");
+    const moreMenu = document.querySelector(".admin-mobile-more");
+    if (!tabBar || !moreMenu) {
+      return;
+    }
+
+    let lastScroll = window.scrollY;
+    window.addEventListener(
+      "scroll",
+      () => {
+        const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+        // Ignore le rebond élastique de Safari en haut et en bas de page.
+        const scroll = Math.max(0, Math.min(window.scrollY, maxScroll));
+        if (Math.abs(scroll - lastScroll) < 6) {
+          return;
+        }
+        tabBar.classList.toggle("is-compact", scroll > lastScroll && scroll > 40);
+        lastScroll = scroll;
+      },
+      { passive: true },
+    );
+
+    document.addEventListener("click", (event) => {
+      if (moreMenu.open && !moreMenu.contains(event.target)) {
+        moreMenu.open = false;
+      }
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && moreMenu.open) {
+        moreMenu.open = false;
+        moreMenu.querySelector("summary").focus();
+      }
+    });
+  }
+
   function setActiveTab(tabName) {
     const previousTab = document.querySelector(".tab-panel.active")?.id;
     state.activeTab = tabName;
@@ -1105,6 +1142,12 @@ export function createActions(ctx) {
     elements.tabPanels.forEach((panel) => {
       panel.classList.toggle("active", panel.id === `tab-${tabName}`);
     });
+    const barTabs = [...document.querySelectorAll(".admin-tabs-bar .tab-button")];
+    const barIndex = barTabs.findIndex((button) => button.dataset.tab === tabName);
+    const tabBar = document.querySelector(".admin-tabs");
+    if (barIndex >= 0) {
+      tabBar?.style.setProperty("--active-tab", barIndex);
+    }
     document.querySelectorAll(".admin-mobile-more").forEach((details) => {
       details.classList.toggle("has-active-tab", Boolean(details.querySelector(`.tab-button[data-tab="${tabName}"]`)));
     });
@@ -1112,6 +1155,7 @@ export function createActions(ctx) {
       details.removeAttribute("open");
     });
     if (previousTab !== `tab-${tabName}`) {
+      tabBar?.classList.remove("is-compact");
       window.scrollTo({ top: 0, behavior: "instant" });
       if (tabName === "planning") {
         scrollPlanningToToday(elements);
