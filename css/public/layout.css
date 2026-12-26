@@ -512,3 +512,73 @@ html { scroll-behavior: smooth; }
     height: 44px;
   }
 }
+
+/* ── Choix de la langue ────────────────────────────────────────────── */
+/* Même habillage que la barre de dates : capsule blanche, repère terre cuite. */
+.lang-switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  flex: none;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--rule);
+}
+/* Pastille qui glisse sous la langue active */
+.lang-switch::before {
+  content: "";
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc(50% - 4px);
+  border-radius: 999px;
+  background: var(--accent);
+  transition: transform .32s cubic-bezier(.3, 1.35, .5, 1);
+}
+.lang-switch[data-active="en"]::before { transform: translateX(100%); }
+.lang-switch a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  height: 32px;
+  border-radius: 999px;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .3px;
+  text-decoration: none;
+  transition: color .2s ease;
+}
+/* Zone de 44 px pour le doigt, sans agrandir le bouton. */
+.lang-switch a::after {
+  content: "";
+  position: absolute;
+  inset: -6px -1px;
+}
+.lang-switch a:hover { color: var(--accent-deep); }
+.lang-switch[data-active="fr"] a[lang="fr"],
+.lang-switch[data-active="en"] a[lang="en"] { color: #fff; }
+
+/* Sur téléphone, l'en-tête est plein : le bouton flotte sur la photo et s'efface au défilement. */
+@media (max-width: 600px) {
+  .lang-switch {
+    position: absolute;
+    top: calc(100% + 12px);
+    right: 12px;
+    box-shadow: var(--shadow-float);
+    transition: opacity .2s ease, transform .2s ease, visibility .2s;
+  }
+  .public-topnav.is-scrolled .lang-switch {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lang-switch,
+  .lang-switch *,
+  .lang-switch::before { transition: none; }
+}

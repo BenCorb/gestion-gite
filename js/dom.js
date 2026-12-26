@@ -77,6 +77,7 @@ export function cacheElements(elements) {
   elements.siteSubtitleInput = document.getElementById("site-subtitle-input");
   elements.siteIntroInput = document.getElementById("site-intro-input");
   elements.siteGiteTitleInput = document.getElementById("site-gite-title-input");
+  elements.amenityTermsEditor = document.getElementById("amenity-terms-editor");
   elements.siteGiteDescriptionInput = document.getElementById("site-gite-description-input");
   elements.siteAddressStreetInput = document.getElementById("site-address-street-input");
   elements.siteAddressPostalCodeInput = document.getElementById("site-address-postal-code-input");

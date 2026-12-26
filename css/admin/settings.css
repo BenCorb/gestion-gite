@@ -827,3 +827,5 @@ details[open] > .settings-summary .icon {
     min-height: 44px;
   }
 }
+
+.amenity-terms-editor:not(:empty) { margin-top: 24px; }

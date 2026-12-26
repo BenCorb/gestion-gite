@@ -61,8 +61,8 @@ export function hasDuplicates(values) {
   return new Set(values).size !== values.length;
 }
 
-export function formatCurrency(state, amount) {
-  return new Intl.NumberFormat("fr-FR", {
+export function formatCurrency(state, amount, locale = "fr-FR") {
+  return new Intl.NumberFormat(locale, {
     style: "currency",
     currency: state.settings?.currency || "EUR",
     maximumFractionDigits: 2,

@@ -382,26 +382,47 @@
                     <h3>Page vitrine</h3>
                     <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
                   </summary>
+                  <p class="meta">Un champ anglais vide affiche le texte français sur <a href="/en" target="_blank" rel="noopener">la vitrine en anglais</a>.</p>
                   <div class="form-grid">
                     <label>
-                      <span>Titre vitrine</span>
+                      <span>Titre vitrine · français</span>
                       <input id="site-headline-input" type="text" />
                     </label>
                     <label>
-                      <span>Sous-titre</span>
+                      <span>Titre vitrine · anglais</span>
+                      <input data-en-field="headline" lang="en" type="text" />
+                    </label>
+                    <label>
+                      <span>Sous-titre · français</span>
                       <input id="site-subtitle-input" type="text" />
                     </label>
-                    <label class="full-width">
-                      <span>Introduction</span>
+                    <label>
+                      <span>Sous-titre · anglais</span>
+                      <input data-en-field="subtitle" lang="en" type="text" />
+                    </label>
+                    <label>
+                      <span>Introduction · français</span>
                       <textarea id="site-intro-input" rows="3"></textarea>
                     </label>
                     <label>
-                      <span>Titre section gîte</span>
+                      <span>Introduction · anglais</span>
+                      <textarea data-en-field="intro" lang="en" rows="3"></textarea>
+                    </label>
+                    <label>
+                      <span>Titre section gîte · français</span>
                       <input id="site-gite-title-input" type="text" />
                     </label>
-                    <label class="full-width">
-                      <span>Présentation du gîte</span>
+                    <label>
+                      <span>Titre section gîte · anglais</span>
+                      <input data-en-field="giteTitle" lang="en" type="text" />
+                    </label>
+                    <label>
+                      <span>Présentation du gîte · français</span>
                       <textarea id="site-gite-description-input" rows="4"></textarea>
+                    </label>
+                    <label>
+                      <span>Présentation du gîte · anglais</span>
+                      <textarea data-en-field="giteDescription" lang="en" rows="4"></textarea>
                     </label>
                     <label class="full-width">
                       <span>Rue et numéro</span>
@@ -483,13 +504,21 @@
                       <span>URL publique officielle</span>
                       <input id="seo-public-url-input" type="url" placeholder="https://mon-gite.fr/" />
                     </label>
-                    <label class="full-width">
-                      <span>Titre SEO personnalisé (facultatif)</span>
+                    <label>
+                      <span>Titre SEO personnalisé (facultatif) · français</span>
                       <input id="seo-title-override-input" type="text" placeholder="Généré depuis le type, la commune et le nom" />
                     </label>
-                    <label class="full-width">
-                      <span>Description SEO personnalisée (facultatif)</span>
+                    <label>
+                      <span>Titre SEO personnalisé (facultatif) · anglais</span>
+                      <input data-en-field="seoTitle" lang="en" placeholder="Généré automatiquement en anglais" type="text" />
+                    </label>
+                    <label>
+                      <span>Description SEO personnalisée (facultatif) · français</span>
                       <textarea id="seo-description-override-input" rows="3" placeholder="Générée depuis l’introduction ou la présentation"></textarea>
+                    </label>
+                    <label>
+                      <span>Description SEO personnalisée (facultatif) · anglais</span>
+                      <textarea data-en-field="seoDescription" lang="en" placeholder="Générée depuis l’introduction en anglais" rows="3"></textarea>
                     </label>
                     <input id="seo-published-input" type="hidden" value="false" />
                     <div class="full-width seo-preview" aria-live="polite">
@@ -523,6 +552,7 @@
                   <button class="secondary-button" id="add-room-button" type="button">
                     Ajouter une chambre
                   </button>
+                  <div id="amenity-terms-editor" class="form-grid amenity-terms-editor"></div>
                 </details>
 
                 <details class="full-width settings-section">

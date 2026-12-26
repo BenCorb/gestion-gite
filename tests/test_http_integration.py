@@ -162,6 +162,55 @@ class HttpIntegrationTests(unittest.TestCase):
         sitemap_status, _, sitemap_body = self.request("GET", "/sitemap.xml")
         self.assertEqual(sitemap_status, 200)
         self.assertIn(b"<loc>https://maison-des-erables.example/</loc>", sitemap_body)
+        self.assertIn(b"<loc>https://maison-des-erables.example/en</loc>", sitemap_body)
+
+    def test_english_home_uses_translations_and_falls_back_to_french(self):
+        self.configure_published_example()
+        with srv.get_connection() as conn:
+            settings = srv.fetch_settings(conn)
+            room = settings["rooms"][0]
+            room["amenityGroups"] = [{"name": "Salle de bain", "items": ["Douche", "Baignoire"]}]
+            room["amenities"] = ["Douche", "Baignoire"]
+            settings["site"]["translations"] = {
+                "en": {
+                    "intro": "Welcome to our country house.",
+                    "rooms": {room["id"]: {"description": "The <Églantine> room."}},
+                    "terms": {"Salle de bain": "Bathroom", "Douche": "Shower"},
+                }
+            }
+            srv.write_settings_db(conn, srv.validate_settings(settings))
+            conn.commit()
+
+        status, _, body = self.request("GET", "/en")
+        page = body.decode("utf-8")
+        self.assertEqual(status, 200)
+        self.assertIn('<html lang="en">', page)
+        self.assertNotIn("{{", page)
+        for expected in [
+            "Bed and breakfast in Belle-Rive | Maison des Érables",
+            "Choose your room",
+            "Welcome to our country house.",
+            "The &lt;Églantine&gt; room.",
+            "Shower",
+            "Baignoire",
+            "Présentation de la chambre Horizon.",
+        ]:
+            self.assertIn(expected, page)
+        self.assertNotIn("Bienvenue dans notre maison", page)
+        self.assertNotIn('"translations"', page)
+        self.assertIn('<link rel="canonical" href="https://maison-des-erables.example/en"', page)
+
+        _, _, french_body = self.request("GET", "/")
+        french = french_body.decode("utf-8")
+        for home in (page, french):
+            self.assertIn('hreflang="en" href="https://maison-des-erables.example/en"', home)
+            self.assertIn('hreflang="x-default" href="https://maison-des-erables.example/"', home)
+        self.assertIn("Bienvenue dans notre maison", french)
+        self.assertNotIn("Welcome to our country house.", french)
+
+        redirect_status, redirect_headers, _ = self.request("GET", "/en/")
+        self.assertEqual(redirect_status, 301)
+        self.assertEqual(redirect_headers["Location"], "/en")
 
     def test_non_public_routes_send_noindex_header(self):
         status, headers, _ = self.request("GET", "/api/public-site")
