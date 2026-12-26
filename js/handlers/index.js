@@ -593,6 +593,20 @@ export function createActions(ctx) {
     }
   }
 
+  function readEnglishTexts() {
+    const texts = { rooms: {}, terms: {} };
+    elements.settingsForm.querySelectorAll("[data-en-field]").forEach((input) => {
+      texts[input.dataset.enField] = input.value.trim();
+    });
+    elements.settingsForm.querySelectorAll("[data-en-room]").forEach((input) => {
+      (texts.rooms[input.dataset.enRoom] ||= {})[input.dataset.enKey] = input.value.trim();
+    });
+    elements.settingsForm.querySelectorAll("[data-en-term]").forEach((input) => {
+      texts.terms[input.dataset.enTerm] = input.value.trim();
+    });
+    return texts;
+  }
+
   // Contenu actuel du formulaire, lignes incomplètes comprises.
   function readSettingsForm() {
     const rooms = [...elements.roomsEditor.querySelectorAll("[data-room-name]")]
@@ -631,6 +645,7 @@ export function createActions(ctx) {
         intro: elements.siteIntroInput.value.trim(),
         giteTitle: elements.siteGiteTitleInput.value.trim(),
         giteDescription: elements.siteGiteDescriptionInput.value.trim(),
+        translations: { en: readEnglishTexts() },
         gitePhotos: state.settings.site.gitePhotos || [],
         address: state.settings.site.address || "",
         addressDetails: {

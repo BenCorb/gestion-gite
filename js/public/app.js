@@ -4,6 +4,7 @@ import { attachSheetDrag } from "../sheet-drag.js";
 import { BODY_FONTS, HEADING_FONTS, HERO_FALLBACK_GRADIENTS } from "./config.js";
 import { elements } from "./elements.js";
 import { fetchJson } from "./api.js";
+import { lang, locale, plural, t } from "./i18n.js";
 import { loadedFontKeys, state } from "./state.js";
 
 export async function initPublicApp() {
@@ -50,7 +51,10 @@ function bindEvents() {
   elements.confirmationBack.addEventListener("click", hideConfirmation);
   bindStepper();
   setAvailabilityDateMinimums();
+  const hasRestoredDates = restoreDatesAfterLanguageSwitch();
   initializeAvailabilityCalendar();
+  if (hasRestoredDates) fetchAvailability();
+  document.querySelectorAll(".lang-switch a").forEach((link) => link.addEventListener("click", keepDatesForLanguageSwitch));
   // Render footer year + initial date display
   if (elements.footerYear) elements.footerYear.textContent = String(new Date().getFullYear());
   syncAvailabilityDisplay();
@@ -75,6 +79,32 @@ function bindEvents() {
   });
 }
 
+const LANGUAGE_SWITCH_DATES_KEY = "gestion-gite.language-switch-dates";
+
+function keepDatesForLanguageSwitch() {
+  try {
+    sessionStorage.setItem(
+      LANGUAGE_SWITCH_DATES_KEY,
+      JSON.stringify({ arrival: elements.arrival.value, departure: elements.departure.value }),
+    );
+  } catch {
+    // Stockage refusé par le navigateur : le visiteur choisira de nouveau ses dates.
+  }
+}
+
+function restoreDatesAfterLanguageSwitch() {
+  try {
+    const dates = JSON.parse(sessionStorage.getItem(LANGUAGE_SWITCH_DATES_KEY));
+    sessionStorage.removeItem(LANGUAGE_SWITCH_DATES_KEY);
+    if (!dates?.arrival || !dates.departure || isPastIsoDate(dates.arrival)) return false;
+    elements.arrival.value = dates.arrival;
+    elements.departure.value = dates.departure;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function handleDocumentClick(event) {
   if (!state.availabilityCalendar.isOpen) return;
   // Le clic sur un jour redessine la grille : event.target n'est déjà plus dans la page ici.
@@ -89,10 +119,10 @@ export function buildLightbox() {
   lb.setAttribute("role", "dialog");
   lb.setAttribute("aria-modal", "true");
   lb.innerHTML = `
-    <button class="lightbox-close" id="lightbox-close" aria-label="Fermer">${icon("close", 20)}</button>
-    <button class="lightbox-nav lightbox-prev" id="lightbox-prev" aria-label="Photo précédente">${icon("chevronLeft", 18)}</button>
+    <button class="lightbox-close" id="lightbox-close" aria-label="${t("Fermer")}">${icon("close", 20)}</button>
+    <button class="lightbox-nav lightbox-prev" id="lightbox-prev" aria-label="${t("Photo précédente")}">${icon("chevronLeft", 18)}</button>
     <img id="lightbox-img" src="" alt="" />
-    <button class="lightbox-nav lightbox-next" id="lightbox-next" aria-label="Photo suivante">${icon("chevronRight", 18)}</button>
+    <button class="lightbox-nav lightbox-next" id="lightbox-next" aria-label="${t("Photo suivante")}">${icon("chevronRight", 18)}</button>
     <span class="lightbox-count" id="lightbox-count"></span>
   `;
   document.body.appendChild(lb);
@@ -127,7 +157,7 @@ async function loadPublicSite() {
       }
     }
     if (!data) {
-      data = await fetchJson("/api/public-site", {}, "Impossible de charger la vitrine.");
+      data = await fetchJson(`/api/public-site?lang=${lang}`, {}, t("Impossible de charger la vitrine."));
     }
     state.site = data;
     state.rooms = data.rooms || [];
@@ -146,7 +176,7 @@ export function renderPublicSite() {
   elements.subtitle.textContent = site.subtitle || "";
   elements.intro.textContent = site.intro || state.site.description || "";
   if (site.subtitle) {
-    elements.heroEyebrow.textContent = "Chambres d'hôtes";
+    elements.heroEyebrow.textContent = t("Chambres d'hôtes");
   }
   if (elements.footerLogo) {
     elements.footerLogo.classList.toggle("is-hidden", !site.logoUrl);
@@ -237,8 +267,8 @@ export function renderRooms() {
     grid.dataset.state = "empty";
     grid.innerHTML = `<div class="public-no-avail">
       <div class="public-no-avail-icon">${icon("home", 26)}</div>
-      <h3 class="public-no-avail-title">Aucune chambre disponible</h3>
-      <p class="public-no-avail-meta">Revenez bientôt pour découvrir nos hébergements.</p>
+      <h3 class="public-no-avail-title">${t("Aucune chambre disponible")}</h3>
+      <p class="public-no-avail-meta">${t("Revenez bientôt pour découvrir nos hébergements.")}</p>
     </div>`;
     return;
   }
@@ -260,9 +290,9 @@ function renderNoAvailState() {
   return `
     <div class="public-no-avail">
       <div class="public-no-avail-icon">${icon("calendar", 26)}</div>
-      <h3 class="public-no-avail-title">Tout est complet sur ces dates</h3>
-      <p class="public-no-avail-meta">Essayez d'autres dates ou contactez-nous directement.</p>
-      <button class="btn btn-secondary btn-md public-no-avail-action" type="button" data-scroll-dates>Modifier les dates</button>
+      <h3 class="public-no-avail-title">${t("Tout est complet sur ces dates")}</h3>
+      <p class="public-no-avail-meta">${t("Essayez d'autres dates ou contactez-nous directement.")}</p>
+      <button class="btn btn-secondary btn-md public-no-avail-action" type="button" data-scroll-dates>${t("Modifier les dates")}</button>
     </div>
   `;
 }
@@ -279,16 +309,16 @@ function renderRoomCard(room) {
   const canRequestDirectly = room.bookingRequestsEnabled !== false;
 
   const dots = photos.length > 1
-    ? `<div class="public-room-card-dots" role="img" aria-label="Photo ${selectedIndex + 1} sur ${photos.length}">${photos.map((_, i) => `<span class="public-room-card-dot${i === selectedIndex ? " is-active" : ""}" aria-hidden="true"></span>`).join("")}</div>`
+    ? `<div class="public-room-card-dots" role="img" aria-label="${t("Photo {index} sur {total}", { index: selectedIndex + 1, total: photos.length })}">${photos.map((_, i) => `<span class="public-room-card-dot${i === selectedIndex ? " is-active" : ""}" aria-hidden="true"></span>`).join("")}</div>`
     : "";
 
   const arrows = photos.length > 1
-    ? `<button class="public-room-card-carousel-prev" type="button" data-carousel-room="${escapeHtml(room.id)}" data-carousel-direction="-1" aria-label="Photo précédente">${icon("chevronLeft", 16)}</button>
-       <button class="public-room-card-carousel-next" type="button" data-carousel-room="${escapeHtml(room.id)}" data-carousel-direction="1" aria-label="Photo suivante">${icon("chevronRight", 16)}</button>`
+    ? `<button class="public-room-card-carousel-prev" type="button" data-carousel-room="${escapeHtml(room.id)}" data-carousel-direction="-1" aria-label="${t("Photo précédente")}">${icon("chevronLeft", 16)}</button>
+       <button class="public-room-card-carousel-next" type="button" data-carousel-room="${escapeHtml(room.id)}" data-carousel-direction="1" aria-label="${t("Photo suivante")}">${icon("chevronRight", 16)}</button>`
     : "";
 
   const statusPill = showStatus
-    ? `<div class="public-room-card-status"><span class="pill ${isAvail ? "pill-positive" : "pill-danger"} pill-md">${isAvail ? "Disponible" : "Complet"}</span></div>`
+    ? `<div class="public-room-card-status"><span class="pill ${isAvail ? "pill-positive" : "pill-danger"} pill-md">${isAvail ? t("Disponible") : t("Complet")}</span></div>`
     : "";
 
   const amenities = (room.amenities || []).slice(0, 3)
@@ -298,7 +328,7 @@ function renderRoomCard(room) {
     ? `<span class="pill pill-outline">+${(room.amenities || []).length - 3}</span>`
     : "";
 
-  const ctaLabel = isUnavail ? "Voir d'autres dates" : "Demander cette chambre";
+  const ctaLabel = isUnavail ? t("Voir d'autres dates") : t("Demander cette chambre");
   const ctaVariant = isUnavail ? "btn-secondary" : "btn-primary";
   const ctaAction = isUnavail ? "scroll-dates" : "request";
   const directRequestButton = canRequestDirectly
@@ -314,14 +344,14 @@ function renderRoomCard(room) {
     : "";
 
   const amenityButton = (room.amenityGroups?.length || (room.amenities || []).length > 3)
-    ? `<button class="btn btn-secondary btn-md btn-full" type="button" data-amenities-room="${escapeHtml(room.id)}">Voir les équipements</button>`
+    ? `<button class="btn btn-secondary btn-md btn-full" type="button" data-amenities-room="${escapeHtml(room.id)}">${t("Voir les équipements")}</button>`
     : "";
 
   const externalLinks = (room.bookingLinks || []).length
     ? `<div class="public-room-card-external">
-        <div class="public-room-card-external-label">Aussi disponible sur</div>
+        <div class="public-room-card-external-label">${t("Aussi disponible sur")}</div>
         ${(room.bookingLinks || []).map((link) => `
-          <a class="btn btn-secondary btn-md btn-full public-room-card-link" href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(link.label || "Réserver")}</a>
+          <a class="btn btn-secondary btn-md btn-full public-room-card-link" href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(link.label || t("Réserver"))}</a>
         `).join("")}
       </div>`
     : "";
@@ -338,11 +368,11 @@ function renderRoomCard(room) {
         <div class="public-room-card-header">
           <div>
             <h3 class="public-room-card-name">${escapeHtml(room.name)}</h3>
-            <p class="public-room-card-meta">${room.summary ? escapeHtml(room.summary) + " · " : ""}jusqu'à ${room.capacity || 2} pers</p>
+            <p class="public-room-card-meta">${room.summary ? escapeHtml(room.summary) + " · " : ""}${t("jusqu'à {capacity} pers", { capacity: room.capacity || 2 })}</p>
           </div>
           ${nightlyPrice !== null ? `<div class="public-room-card-price">
             <div class="public-room-card-price-amount">${escapeHtml(formatPrice(nightlyPrice))}</div>
-            <div class="public-room-card-price-unit">la nuit</div>
+            <div class="public-room-card-price-unit">${t("la nuit")}</div>
             ${isAvail ? renderStayTotal(nightlyPrice) : ""}
           </div>` : ""}
         </div>
@@ -359,7 +389,7 @@ function renderRoomCard(room) {
 
 function renderStayTotal(nightlyPrice) {
   const nights = calculateNights(state.availability.arrivalDate, state.availability.departureDate);
-  return `<div class="public-room-card-price-total">${nights} nuit${nights > 1 ? "s" : ""} : ${escapeHtml(formatPrice(nights * nightlyPrice))}</div>`;
+  return `<div class="public-room-card-price-total">${nightsLabel(nights)}${lang === "fr" ? " :" : ":"} ${escapeHtml(formatPrice(nights * nightlyPrice))}</div>`;
 }
 
 function wireRoomCardEvents() {
@@ -406,9 +436,9 @@ function renderGiteSection(site) {
   elements.giteSection.classList.toggle("is-hidden", !hasContent);
   if (!hasContent) return;
 
-  elements.giteTitle.textContent = site.giteTitle || "Le gîte";
+  elements.giteTitle.textContent = site.giteTitle || t("Le gîte");
   elements.giteDescription.textContent = site.giteDescription || "";
-  elements.giteCarousel.innerHTML = renderGiteCarousel(photos, site.giteTitle || "Le gîte");
+  elements.giteCarousel.innerHTML = renderGiteCarousel(photos, site.giteTitle || t("Le gîte"));
   elements.giteCarousel.querySelectorAll("[data-gite-direction]").forEach((button) => {
     button.addEventListener("click", () => changeGitePhoto(Number(button.dataset.giteDirection)));
   });
@@ -427,9 +457,9 @@ function renderGiteCarousel(photos, fallbackAlt) {
   return `
     <img src="${escapeHtml(image.url)}" alt="${escapeHtml(image.alt || fallbackAlt)}" loading="lazy" />
     ${photos.length > 1 ? `
-      <button class="public-room-card-carousel-prev" type="button" data-gite-direction="-1" aria-label="Photo précédente">${icon("chevronLeft", 16)}</button>
-      <button class="public-room-card-carousel-next" type="button" data-gite-direction="1" aria-label="Photo suivante">${icon("chevronRight", 16)}</button>
-      <div class="public-room-card-dots" role="img" aria-label="Photo ${safeIndex + 1} sur ${photos.length}">
+      <button class="public-room-card-carousel-prev" type="button" data-gite-direction="-1" aria-label="${t("Photo précédente")}">${icon("chevronLeft", 16)}</button>
+      <button class="public-room-card-carousel-next" type="button" data-gite-direction="1" aria-label="${t("Photo suivante")}">${icon("chevronRight", 16)}</button>
+      <div class="public-room-card-dots" role="img" aria-label="${t("Photo {index} sur {total}", { index: safeIndex + 1, total: photos.length })}">
         ${photos.map((_, i) => `<span class="public-room-card-dot${i === safeIndex ? " is-active" : ""}" aria-hidden="true"></span>`).join("")}
       </div>
     ` : ""}
@@ -441,10 +471,10 @@ export function renderContact(site) {
   if (site.address) rows.push(`<div class="public-contact-row">${icon("map", 18)}<span>${escapeHtml(site.address)}</span></div>`);
   if (site.phone) rows.push(`<div class="public-contact-row">${icon("phone", 18)}<a href="tel:${escapeHtml(site.phone.replace(/\s/g, ""))}">${escapeHtml(site.phone)}</a></div>`);
   if (site.email) rows.push(`<div class="public-contact-row">${icon("mail", 18)}<a href="mailto:${escapeHtml(site.email)}">${escapeHtml(site.email)}</a></div>`);
-  const list = rows.length ? `<div class="public-contact-list">${rows.join("")}</div>` : `<p class="public-section-intro">Contactez-nous via une demande de réservation.</p>`;
+  const list = rows.length ? `<div class="public-contact-list">${rows.join("")}</div>` : `<p class="public-section-intro">${t("Contactez-nous via une demande de réservation.")}</p>`;
   const map = site.address
     ? `<div class="public-contact-map">
-        <iframe title="Carte ${escapeHtml(state.site.propertyName)}" loading="lazy" src="https://www.google.com/maps?q=${encodeURIComponent(site.address)}&z=10&output=embed"></iframe>
+        <iframe title="${t("Carte {name}", { name: escapeHtml(state.site.propertyName) })}" loading="lazy" src="https://www.google.com/maps?q=${encodeURIComponent(site.address)}&z=10&output=embed"></iframe>
       </div>`
     : "";
   elements.contact.innerHTML = list;
@@ -526,7 +556,7 @@ function renderAvailabilityCalendar() {
   elements.availabilityCalendar?.setAttribute("aria-hidden", calendar.isOpen ? "false" : "true");
 
   const baseDate = calendar.monthDate;
-  const monthLabel = baseDate.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+  const monthLabel = baseDate.toLocaleDateString(locale, { month: "long", year: "numeric" });
   elements.availabilityCalendarMonth.textContent = monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1);
 
   const daysInMonth = new Date(baseDate.getFullYear(), baseDate.getMonth() + 1, 0).getDate();
@@ -565,17 +595,17 @@ function renderAvailabilityCalendar() {
         data-availability-calendar-date="${iso}"
         data-available="${!isPast ? "true" : "false"}"
         aria-pressed="${isArrival || isDeparture ? "true" : "false"}"
-        aria-label="${date.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}"
+        aria-label="${date.toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" })}"
       >${dayNumber}</button>
     `;
   }).join("");
 
   if (!arrival) {
-    elements.availabilityCalendarStatus.textContent = "Choisissez une arrivée.";
+    elements.availabilityCalendarStatus.textContent = t("Choisissez une arrivée.");
   } else if (!departure) {
-    elements.availabilityCalendarStatus.textContent = "Choisissez un départ après l'arrivée.";
+    elements.availabilityCalendarStatus.textContent = t("Choisissez un départ après l'arrivée.");
   } else {
-    elements.availabilityCalendarStatus.textContent = "Dates sélectionnées.";
+    elements.availabilityCalendarStatus.textContent = t("Dates sélectionnées.");
   }
 }
 
@@ -590,7 +620,7 @@ function handleAvailabilityCalendarClick(event) {
   const canSelectAsDeparture = wantsDeparture && compareIsoDates(iso, arrival) > 0;
 
   if (!isAvailable) {
-    showToast(elements, "Cette date est déjà passée.", true);
+    showToast(elements, t("Cette date est déjà passée."), true);
     return;
   }
 
@@ -648,9 +678,9 @@ function syncAvailabilityDisplay() {
     if (!v) {
       if (cell) {
         cell.dataset.empty = "true";
-        display.textContent = cell.dataset.placeholder || "Choisir une date";
+        display.textContent = cell.dataset.placeholder || t("Choisir une date");
       } else {
-        display.textContent = "Choisir une date";
+        display.textContent = t("Choisir une date");
       }
     } else {
       if (cell) cell.dataset.empty = "false";
@@ -666,10 +696,16 @@ function syncAvailabilityDisplay() {
   });
 }
 
+function nightsLabel(nights) {
+  return plural(nights, "{n} nuit", "{n} nuits");
+}
+
 function formatCompactDate(iso) {
   if (!iso) return "";
   const d = parseIsoDate(iso);
   if (Number.isNaN(d.getTime())) return iso;
+  // 05/03 se lit « 3 mai » aux États-Unis : en anglais, le mois est écrit.
+  if (lang !== "fr") return d.toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" });
   const dd = String(d.getDate()).padStart(2, "0");
   const mm = String(d.getMonth() + 1).padStart(2, "0");
   return `${dd}/${mm}/${d.getFullYear()}`;
@@ -693,7 +729,7 @@ async function fetchAvailability() {
   });
   let data;
   try {
-    data = await fetchJson(`/api/availability?${params.toString()}`, {}, "Recherche impossible.");
+    data = await fetchJson(`/api/availability?${params.toString()}`, {}, t("Recherche impossible."));
   } catch (error) {
     showToast(elements, error.message, true);
     return;
@@ -706,7 +742,7 @@ async function fetchAvailability() {
   const total = state.rooms.length;
   state.filterState = availCount === 0 ? "no-avail" : "with-dates";
   elements.availabilityStatus.hidden = false;
-  elements.availabilityStatus.innerHTML = `<strong>${nights} nuit${nights > 1 ? "s" : ""}</strong> · ${availCount} chambre${availCount > 1 ? "s" : ""} disponible${availCount > 1 ? "s" : ""} sur ${total}`;
+  elements.availabilityStatus.innerHTML = `<strong>${nightsLabel(nights)}</strong> · ${plural(availCount, "{n} chambre disponible sur {total}", "{n} chambres disponibles sur {total}", { total })}`;
   renderRooms();
 }
 
@@ -769,7 +805,7 @@ export function openRequestModal(roomId) {
   elements.requestRoomLabel.textContent = room.name;
   const max = Math.max(1, Number(room.capacity) || 2);
   elements.stepper.dataset.max = String(max);
-  elements.capacityHint.textContent = `capacité max : ${max}`;
+  elements.capacityHint.textContent = t("capacité max : {max}", { max });
   setStepperValue(Math.min(2, max));
   elements.requestArrivalDate.value = elements.arrival.value || state.availability?.arrivalDate || "";
   elements.requestDepartureDate.value = elements.departure.value || state.availability?.departureDate || "";
@@ -887,7 +923,7 @@ async function loadRequestCalendarMonth() {
       year: String(year),
       month: String(month),
     });
-    const data = await fetchJson(`/api/room-availability?${params.toString()}`, {}, "Disponibilités impossibles.");
+    const data = await fetchJson(`/api/room-availability?${params.toString()}`, {}, t("Disponibilités impossibles."));
     if (state.requestCalendar.requestKey !== requestKey) return;
     data.days.forEach((day) => {
       state.requestCalendar.availabilityByDate[day.date] = Boolean(day.available);
@@ -911,7 +947,7 @@ function renderRequestCalendar() {
   elements.requestCalendar?.setAttribute("aria-hidden", calendar.isOpen ? "false" : "true");
 
   const baseDate = calendar.monthDate;
-  const monthLabel = baseDate.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+  const monthLabel = baseDate.toLocaleDateString(locale, { month: "long", year: "numeric" });
   elements.requestCalendarMonth.textContent = monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1);
 
   const daysInMonth = new Date(baseDate.getFullYear(), baseDate.getMonth() + 1, 0).getDate();
@@ -954,7 +990,7 @@ function renderRequestCalendar() {
         data-request-calendar-date="${iso}"
         data-available="${known && available ? "true" : "false"}"
         aria-pressed="${isArrival || isDeparture ? "true" : "false"}"
-        aria-label="${date.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}"
+        aria-label="${date.toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" })}"
       >${dayNumber}</button>
     `;
   }).join("");
@@ -962,13 +998,13 @@ function renderRequestCalendar() {
   if (calendar.error) {
     elements.requestCalendarStatus.textContent = calendar.error;
   } else if (calendar.isLoading) {
-    elements.requestCalendarStatus.textContent = "Chargement des disponibilités...";
+    elements.requestCalendarStatus.textContent = t("Chargement des disponibilités...");
   } else if (!arrival) {
-    elements.requestCalendarStatus.textContent = "Choisissez une arrivée disponible.";
+    elements.requestCalendarStatus.textContent = t("Choisissez une arrivée disponible.");
   } else if (!departure) {
-    elements.requestCalendarStatus.textContent = "Choisissez un départ après l'arrivée.";
+    elements.requestCalendarStatus.textContent = t("Choisissez un départ après l'arrivée.");
   } else {
-    elements.requestCalendarStatus.textContent = "Séjour sélectionné.";
+    elements.requestCalendarStatus.textContent = t("Séjour sélectionné.");
   }
 }
 
@@ -983,7 +1019,7 @@ function handleRequestCalendarClick(event) {
   const canSelectAsDeparture = wantsDeparture && compareIsoDates(iso, arrival) > 0 && isRequestRangeAvailable(arrival, iso);
 
   if (!isAvailable && !canSelectAsDeparture) {
-    showToast(elements, "Cette nuit n'est pas disponible pour cette chambre.", true);
+    showToast(elements, t("Cette nuit n'est pas disponible pour cette chambre."), true);
     return;
   }
 
@@ -993,7 +1029,7 @@ function handleRequestCalendarClick(event) {
     || compareIsoDates(iso, arrival) <= 0
   ) {
     if (!isAvailable) {
-      showToast(elements, "Cette nuit n'est pas disponible pour une arrivée.", true);
+      showToast(elements, t("Cette nuit n'est pas disponible pour une arrivée."), true);
       return;
     }
     selectRequestArrival(iso);
@@ -1002,7 +1038,7 @@ function handleRequestCalendarClick(event) {
 
   if (!isRequestRangeAvailable(arrival, iso)) {
     selectRequestArrival(iso);
-    showToast(elements, "Cette plage contient une nuit indisponible. Nouvelle arrivée sélectionnée.", true);
+    showToast(elements, t("Cette plage contient une nuit indisponible. Nouvelle arrivée sélectionnée."), true);
     return;
   }
 
@@ -1047,11 +1083,11 @@ function updateRequestTotals() {
   const total = nights > 0 && nightlyPrice !== null ? nights * nightlyPrice : null;
   syncRequestDatePlaceholders();
   elements.nightsMeta.textContent = nights > 0
-    ? `${nights} nuit${nights > 1 ? "s" : ""}${priceMeta}`
+    ? `${nightsLabel(nights)}${priceMeta}`
     : "—";
   elements.totalAmount.textContent = total !== null ? formatPrice(total) : "—";
   if (nights > 0 && room) {
-    elements.requestSummary.textContent = `${nights} nuit${nights > 1 ? "s" : ""}`;
+    elements.requestSummary.textContent = nightsLabel(nights);
   } else {
     elements.requestSummary.textContent = "";
   }
@@ -1064,14 +1100,14 @@ function syncRequestDatePlaceholders() {
       display: elements.requestArrivalDisplay,
       button: elements.modal.querySelector('[data-request-date-field="arrival"]'),
       mode: "arrival",
-      placeholder: "Choisir l'arrivée",
+      placeholder: t("Choisir l'arrivée"),
     },
     {
       input: elements.requestDepartureDate,
       display: elements.requestDepartureDisplay,
       button: elements.modal.querySelector('[data-request-date-field="departure"]'),
       mode: "departure",
-      placeholder: "Choisir le départ",
+      placeholder: t("Choisir le départ"),
     },
   ];
 
@@ -1086,7 +1122,7 @@ function syncRequestDatePlaceholders() {
 
 function formatPrice(value) {
   const currency = state.site?.currency || "EUR";
-  return formatCurrency({ settings: { currency } }, value);
+  return formatCurrency({ settings: { currency } }, value, locale);
 }
 
 export function changeRoomPhoto(roomId, direction) {
@@ -1120,7 +1156,7 @@ function changeGitePhoto(direction) {
   const img = elements.giteCarousel.querySelector("img");
   if (img) {
     img.src = photos[newIndex].url;
-    img.alt = photos[newIndex].alt || (state.site?.site?.giteTitle || "Le gîte");
+    img.alt = photos[newIndex].alt || (state.site?.site?.giteTitle || t("Le gîte"));
   }
   elements.giteCarousel.querySelectorAll(".public-room-card-dot").forEach((dot, i) => {
     dot.classList.toggle("is-active", i === newIndex);
@@ -1129,7 +1165,7 @@ function changeGitePhoto(direction) {
 
 function getAmenityGroups(room) {
   if (room.amenityGroups?.length) return room.amenityGroups;
-  if (room.amenities?.length) return [{ name: "Équipements", items: room.amenities }];
+  if (room.amenities?.length) return [{ name: t("Équipements"), items: room.amenities }];
   return [];
 }
 
@@ -1137,7 +1173,7 @@ export function openAmenitiesModal(roomId) {
   closeAvailabilityCalendar();
   const room = findRoom(roomId);
   if (!room) return;
-  elements.amenitiesTitle.textContent = "Équipements";
+  elements.amenitiesTitle.textContent = t("Équipements");
   elements.amenitiesRoomLabel.textContent = room.name;
   elements.amenitiesContent.innerHTML = getAmenityGroups(room)
     .map((group) => `
@@ -1193,7 +1229,7 @@ function updateLightboxImage() {
 
 function showConfirmation(payload, room, total) {
   elements.confirmationRoomName.textContent = room?.name || "";
-  elements.confirmationGuestCount.textContent = `${payload.guestCount} voyageur${payload.guestCount > 1 ? "s" : ""}`;
+  elements.confirmationGuestCount.textContent = plural(payload.guestCount, "{n} voyageur", "{n} voyageurs");
   elements.confirmationArrival.textContent = formatHumanDate(payload.arrivalDate);
   elements.confirmationDeparture.textContent = formatHumanDate(payload.departureDate);
   elements.confirmationTotal.textContent = total !== null ? formatPrice(total) : "—";
@@ -1216,7 +1252,7 @@ function hideConfirmation() {
 function formatHumanDate(iso) {
   if (!iso) return "";
   const date = parseIsoDate(iso);
-  return date.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "long", year: "numeric" });
+  return date.toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "long", year: "numeric" });
 }
 
 function setFieldError(target, message, input = null) {
@@ -1241,21 +1277,21 @@ function showRequestErrors(payload) {
   clearRequestErrors();
   const invalid = [];
   if (!payload.arrivalDate || !payload.departureDate) {
-    setFieldError(elements.requestDatesError, "Choisissez vos dates d'arrivée et de départ.");
+    setFieldError(elements.requestDatesError, t("Choisissez vos dates d'arrivée et de départ."));
     invalid.push(elements.requestDateFields[payload.arrivalDate ? 1 : 0]);
     if (!state.requestCalendar.isOpen) setRequestCalendarSelectionMode(payload.arrivalDate ? "departure" : "arrival");
   } else if (isPastIsoDate(payload.arrivalDate)) {
-    setFieldError(elements.requestDatesError, "La date d'arrivée ne peut pas être passée.");
+    setFieldError(elements.requestDatesError, t("La date d'arrivée ne peut pas être passée."));
     invalid.push(elements.requestDateFields[0]);
   }
   if (!payload.guestName) {
-    setFieldError(elements.requestNameError, "Indiquez votre nom.", elements.guestName);
+    setFieldError(elements.requestNameError, t("Indiquez votre nom."), elements.guestName);
     invalid.push(elements.guestName);
   }
   if (!isReachableContact(payload.guestContact)) {
     setFieldError(
       elements.requestContactError,
-      "Indiquez un email (jean@email.fr) ou un numéro de téléphone complet.",
+      t("Indiquez un email (jean@email.fr) ou un numéro de téléphone complet."),
       elements.guestContact,
     );
     invalid.push(elements.guestContact);
@@ -1289,7 +1325,7 @@ export async function submitBookingRequest(event) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       },
-      "Demande impossible.",
+      t("Demande impossible."),
     );
   } catch (error) {
     setFieldError(elements.requestFormError, error.message);

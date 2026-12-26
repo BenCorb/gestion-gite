@@ -26,6 +26,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 from .backups import BackupScheduler
+from .i18n import DEFAULT_LANGUAGE, LANGUAGE_PATHS, localize_public_site, normalize_translations
 from .images import detect_image_type, parse_multipart_file
 from .seo import (
     DEFAULT_ADDRESS_DETAILS,
@@ -61,6 +62,7 @@ LOGIN_MAX_ATTEMPTS = 10
 LOGIN_WINDOW_SECONDS = 15 * 60
 MAX_UPLOAD_SIZE = 5 * 1024 * 1024
 ALLOWED_IMAGE_TYPES = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif"}
+PUBLIC_PAGE_LANGUAGES = {path: lang for lang, path in LANGUAGE_PATHS.items()}
 # Seuls ces fichiers du dépôt sont servis tels quels. Tout le reste (data/, .env, .git/,
 # code Python, tests…) renvoie 404 : le serveur ne doit jamais exposer la racine du projet.
 PUBLIC_STATIC_FILES = {"/app.js", "/public.js", "/favicon.png"}
@@ -494,6 +496,7 @@ def normalize_site_settings(site: dict) -> dict:
         "bodyFont": site.get("bodyFont", "lato") if site.get("bodyFont", "lato") in VALID_BODY_FONTS else "lato",
         "headingFont": site.get("headingFont", "playfair") if site.get("headingFont", "playfair") in VALID_HEADING_FONTS else "playfair",
         "seo": normalize_seo_settings(site.get("seo")),
+        "translations": normalize_translations(site.get("translations")),
     }
 
 
@@ -998,7 +1001,7 @@ def is_room_available_db(conn: sqlite3.Connection, room_id: str, arrival_date: s
     return count == 0
 
 
-def build_public_site(conn: sqlite3.Connection) -> dict:
+def build_public_site(conn: sqlite3.Connection, lang: str = DEFAULT_LANGUAGE) -> dict:
     settings = fetch_settings(conn)
     public_site = {
         "propertyName": settings["propertyName"],
@@ -1007,6 +1010,7 @@ def build_public_site(conn: sqlite3.Connection) -> dict:
         "site": settings["site"],
         "rooms": [room for room in settings["rooms"] if room.get("publicVisible", True)],
     }
+    public_site = localize_public_site(public_site, lang)
     public_site["seoTitle"] = build_seo_title(public_site)
     public_site["seoDescription"] = build_seo_description(public_site)
     return public_site
@@ -1842,8 +1846,11 @@ class AppHandler(SimpleHTTPRequestHandler):
         if parsed.path == "/public.html":
             self.send_redirect("/", HTTPStatus.MOVED_PERMANENTLY)
             return
-        if parsed.path == "/":
-            self.serve_public_page(head_only=True)
+        if parsed.path == "/en/":
+            self.send_redirect("/en", HTTPStatus.MOVED_PERMANENTLY)
+            return
+        if parsed.path in PUBLIC_PAGE_LANGUAGES:
+            self.serve_public_page(PUBLIC_PAGE_LANGUAGES[parsed.path], head_only=True)
             return
         if parsed.path == "/robots.txt":
             self.serve_robots(head_only=True)
@@ -1860,8 +1867,11 @@ class AppHandler(SimpleHTTPRequestHandler):
         if parsed.path == "/public.html":
             self.send_redirect("/", HTTPStatus.MOVED_PERMANENTLY)
             return
-        if parsed.path == "/":
-            self.serve_public_page()
+        if parsed.path == "/en/":
+            self.send_redirect("/en", HTTPStatus.MOVED_PERMANENTLY)
+            return
+        if parsed.path in PUBLIC_PAGE_LANGUAGES:
+            self.serve_public_page(PUBLIC_PAGE_LANGUAGES[parsed.path])
             return
         if parsed.path == "/robots.txt":
             self.serve_robots()
@@ -1873,9 +1883,12 @@ class AppHandler(SimpleHTTPRequestHandler):
             self.send_json({"authenticated": self.is_authenticated()})
             return
         if parsed.path == "/api/public-site":
+            lang = parse_qs(parsed.query).get("lang", [DEFAULT_LANGUAGE])[0]
+            if lang not in LANGUAGE_PATHS:
+                lang = DEFAULT_LANGUAGE
             ensure_database()
             with get_connection() as conn:
-                self.send_json(build_public_site(conn))
+                self.send_json(build_public_site(conn, lang))
             return
         if parsed.path == "/api/room-availability":
             params = parse_qs(parsed.query)
@@ -2222,13 +2235,13 @@ class AppHandler(SimpleHTTPRequestHandler):
             self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
-    def load_public_site(self) -> dict:
+    def load_public_site(self, lang: str = DEFAULT_LANGUAGE) -> dict:
         ensure_database()
         with get_connection() as conn:
-            return build_public_site(conn)
+            return build_public_site(conn, lang)
 
-    def serve_public_page(self, head_only: bool = False) -> None:
-        public_site = self.load_public_site()
+    def serve_public_page(self, lang: str, head_only: bool = False) -> None:
+        public_site = self.load_public_site(lang)
         template = PUBLIC_TEMPLATE_PATH.read_text(encoding="utf-8")
         body = render_public_page(template, public_site).encode("utf-8")
         headers = {}

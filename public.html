@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{{LANG}}">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -26,47 +26,48 @@
       <a class="public-topnav-brand brand" href="#top" id="public-topnav-brand">
         <span id="public-topnav-brand-text">{{PROPERTY_NAME}}</span>
       </a>
-      <nav class="public-topnav-links" aria-label="Sections">
-        <a href="#rooms">Chambres</a>
-        <a href="#lieu">Le lieu</a>
-        <a href="#contact">Contact</a>
+      <nav class="public-topnav-links" aria-label="{{T:Sections}}">
+        <a href="#rooms">{{T:Chambres}}</a>
+        <a href="#lieu">{{T:Le lieu}}</a>
+        <a href="#contact">{{T:Contact}}</a>
       </nav>
+      <div class="lang-switch" role="group" aria-label="{{T:Langue}}">{{LANGUAGE_LINKS}}</div>
     </header>
     <header class="public-hero" id="public-hero">
       <div class="public-hero-image" id="public-hero-image" aria-hidden="true"{{HERO_STYLE}}></div>
       <div class="public-hero-overlay" aria-hidden="true"></div>
       <div class="public-hero-content">
-        <p class="public-hero-eyebrow" id="public-hero-eyebrow">Chambres d'hôtes</p>
+        <p class="public-hero-eyebrow" id="public-hero-eyebrow">{{T:Chambres d'hôtes}}</p>
         <h1 id="public-headline">{{HEADLINE}}</h1>
         <p id="public-subtitle" class="public-subtitle">{{SUBTITLE}}</p>
       </div>
     </header>
 
-    <section class="availability-strip" aria-label="Choisir les dates">
+    <section class="availability-strip" aria-label="{{T:Choisir les dates}}">
       <form id="availability-form" class="availability-card">
-        <button class="availability-cell" type="button" data-empty="true" data-placeholder="Choisir l'arrivée" data-availability-date-field="arrival" aria-controls="availability-calendar" aria-expanded="false">
+        <button class="availability-cell" type="button" data-empty="true" data-placeholder="{{T:Choisir l'arrivée}}" data-availability-date-field="arrival" aria-controls="availability-calendar" aria-expanded="false">
           <svg class="availability-cell-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4"/></svg>
-          <span class="availability-cell-value" id="availability-arrival-display">Choisir l'arrivée</span>
+          <span class="availability-cell-value" id="availability-arrival-display">{{T:Choisir l'arrivée}}</span>
         </button>
         <input id="availability-arrival" type="hidden" class="availability-cell-input" />
         <div class="availability-divider" aria-hidden="true"></div>
-        <button class="availability-cell" type="button" data-empty="true" data-placeholder="Choisir le départ" data-availability-date-field="departure" aria-controls="availability-calendar" aria-expanded="false">
+        <button class="availability-cell" type="button" data-empty="true" data-placeholder="{{T:Choisir le départ}}" data-availability-date-field="departure" aria-controls="availability-calendar" aria-expanded="false">
           <svg class="availability-cell-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4"/></svg>
-          <span class="availability-cell-value" id="availability-departure-display">Choisir le départ</span>
+          <span class="availability-cell-value" id="availability-departure-display">{{T:Choisir le départ}}</span>
         </button>
         <input id="availability-departure" type="hidden" class="availability-cell-input" />
-        <button class="availability-submit" type="submit" aria-label="Rechercher">
+        <button class="availability-submit" type="submit" aria-label="{{T:Rechercher}}">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         </button>
         <div class="availability-summary" id="availability-status" hidden></div>
-        <div class="availability-calendar is-collapsed" id="availability-calendar" aria-label="Calendrier de recherche" aria-hidden="true">
+        <div class="availability-calendar is-collapsed" id="availability-calendar" aria-label="{{T:Calendrier de recherche}}" aria-hidden="true">
           <div class="availability-calendar-header">
-            <button class="availability-calendar-nav" type="button" id="availability-calendar-prev" aria-label="Mois précédent">‹</button>
+            <button class="availability-calendar-nav" type="button" id="availability-calendar-prev" aria-label="{{T:Mois précédent}}">‹</button>
             <div class="availability-calendar-month" id="availability-calendar-month"></div>
-            <button class="availability-calendar-nav" type="button" id="availability-calendar-next" aria-label="Mois suivant">›</button>
+            <button class="availability-calendar-nav" type="button" id="availability-calendar-next" aria-label="{{T:Mois suivant}}">›</button>
           </div>
           <div class="availability-calendar-weekdays" aria-hidden="true">
-            <span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span>
+            <span>{{T:Lun}}</span><span>{{T:Mar}}</span><span>{{T:Mer}}</span><span>{{T:Jeu}}</span><span>{{T:Ven}}</span><span>{{T:Sam}}</span><span>{{T:Dim}}</span>
           </div>
           <div class="availability-calendar-grid" id="availability-calendar-grid"></div>
           <p class="availability-calendar-status" id="availability-calendar-status"></p>
@@ -76,8 +77,8 @@
 
     <main class="public-main">
       <section class="public-section public-rooms-section" id="rooms">
-        <p class="eyebrow">Nos chambres</p>
-        <h2 class="public-section-title" id="public-rooms-title">Choisissez votre chambre</h2>
+        <p class="eyebrow">{{T:Nos chambres}}</p>
+        <h2 class="public-section-title" id="public-rooms-title">{{T:Choisissez votre chambre}}</h2>
         <p id="public-intro" class="public-section-intro">{{INTRO}}</p>
         <div id="public-rooms" class="public-rooms" data-state="idle">{{ROOMS_HTML}}</div>
       </section>
@@ -85,7 +86,7 @@
       <section class="public-section public-gite-section{{GITE_SECTION_CLASS}}" id="public-gite-section">
         <div class="public-gite-text">
           <span id="lieu" class="anchor-target" aria-hidden="true"></span>
-          <p class="eyebrow">Le lieu</p>
+          <p class="eyebrow">{{T:Le lieu}}</p>
           <h2 class="public-section-title" id="public-gite-title">{{GITE_TITLE}}</h2>
           <p id="public-gite-description" class="public-section-intro">{{GITE_DESCRIPTION}}</p>
         </div>
@@ -94,8 +95,8 @@
 
       <section class="public-section public-contact-section" id="contact">
         <div class="public-contact-text">
-          <p class="eyebrow">Nous trouver</p>
-          <h2 class="public-section-title">Contact</h2>
+          <p class="eyebrow">{{T:Nous trouver}}</p>
+          <h2 class="public-section-title">{{T:Contact}}</h2>
           <div id="public-contact" class="public-contact">{{CONTACT_HTML}}</div>
         </div>
         <div id="public-contact-map-region" class="public-contact-map-region{{CONTACT_MAP_CLASS}}">{{CONTACT_MAP_HTML}}</div>
@@ -107,9 +108,9 @@
         {{FOOTER_LOGO}}
         <span id="public-footer-brand-text" class="{{FOOTER_BRAND_CLASS}}">{{PROPERTY_NAME}}</span>
       </div>
-      <div class="public-footer-meta">© <span id="public-footer-year"></span> · Tous droits réservés</div>
+      <div class="public-footer-meta">© <span id="public-footer-year"></span> · {{T:Tous droits réservés}}</div>
       <div class="public-footer-links">
-        <a href="#top">Retour en haut</a>
+        <a href="#top">{{T:Retour en haut}}</a>
       </div>
     </footer>
 
@@ -118,12 +119,12 @@
         <div class="modal-sheet-grabber" aria-hidden="true"></div>
         <div class="modal-sheet-header">
           <div>
-            <p class="eyebrow">Demande de séjour</p>
-            <h2 id="request-room-label" class="modal-sheet-title">Chambre sélectionnée</h2>
+            <p class="eyebrow">{{T:Demande de séjour}}</p>
+            <h2 id="request-room-label" class="modal-sheet-title">{{T:Chambre sélectionnée}}</h2>
             <p class="meta" id="request-summary"></p>
-            <p class="booking-trust-note">Demande sans paiement immédiat · réponse directe du gîte</p>
+            <p class="booking-trust-note">{{T:Demande sans paiement immédiat · réponse directe du gîte}}</p>
           </div>
-          <button class="modal-sheet-close" type="button" id="close-request-modal" aria-label="Fermer">
+          <button class="modal-sheet-close" type="button" id="close-request-modal" aria-label="{{T:Fermer}}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
           </button>
         </div>
@@ -133,65 +134,65 @@
         <div class="modal-sheet-body">
           <div class="booking-dates">
             <button class="booking-date-cell" type="button" data-empty="true" data-request-date-field="arrival" aria-controls="request-calendar" aria-expanded="false">
-              <span class="booking-date-label">Arrivée</span>
-              <span class="booking-date-placeholder">Choisir l'arrivée</span>
+              <span class="booking-date-label">{{T:Arrivée}}</span>
+              <span class="booking-date-placeholder">{{T:Choisir l'arrivée}}</span>
               <span class="booking-date-value" id="request-arrival-display"></span>
             </button>
             <button class="booking-date-cell" type="button" data-empty="true" data-request-date-field="departure" aria-controls="request-calendar" aria-expanded="false">
-              <span class="booking-date-label">Départ</span>
-              <span class="booking-date-placeholder">Choisir le départ</span>
+              <span class="booking-date-label">{{T:Départ}}</span>
+              <span class="booking-date-placeholder">{{T:Choisir le départ}}</span>
               <span class="booking-date-value" id="request-departure-display"></span>
             </button>
           </div>
           <p class="field-error" id="request-dates-error" role="alert" hidden></p>
-          <div class="booking-calendar is-collapsed" id="request-calendar" aria-label="Calendrier de disponibilité">
+          <div class="booking-calendar is-collapsed" id="request-calendar" aria-label="{{T:Calendrier de disponibilité}}">
             <div class="booking-calendar-header">
-              <button class="booking-calendar-nav" type="button" id="request-calendar-prev" aria-label="Mois précédent">‹</button>
+              <button class="booking-calendar-nav" type="button" id="request-calendar-prev" aria-label="{{T:Mois précédent}}">‹</button>
               <div class="booking-calendar-month" id="request-calendar-month"></div>
-              <button class="booking-calendar-nav" type="button" id="request-calendar-next" aria-label="Mois suivant">›</button>
+              <button class="booking-calendar-nav" type="button" id="request-calendar-next" aria-label="{{T:Mois suivant}}">›</button>
             </div>
             <div class="booking-calendar-weekdays" aria-hidden="true">
-              <span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span>
+              <span>{{T:Lun}}</span><span>{{T:Mar}}</span><span>{{T:Mer}}</span><span>{{T:Jeu}}</span><span>{{T:Ven}}</span><span>{{T:Sam}}</span><span>{{T:Dim}}</span>
             </div>
             <div class="booking-calendar-grid" id="request-calendar-grid"></div>
             <p class="booking-calendar-status" id="request-calendar-status"></p>
           </div>
           <div class="booking-guest-row">
             <div>
-              <div class="booking-guest-label">Voyageurs</div>
-              <div class="booking-guest-meta" id="request-capacity-hint">capacité max : 2</div>
+              <div class="booking-guest-label">{{T:Voyageurs}}</div>
+              <div class="booking-guest-meta" id="request-capacity-hint">{{T:capacité max : 2}}</div>
             </div>
             <div class="stepper" id="request-stepper" data-min="1" data-max="2">
-              <button class="stepper-btn" type="button" data-step="-1" aria-label="Diminuer">−</button>
+              <button class="stepper-btn" type="button" data-step="-1" aria-label="{{T:Diminuer}}">−</button>
               <div class="stepper-value" id="request-guest-count-display">2</div>
-              <button class="stepper-btn" type="button" data-step="1" aria-label="Augmenter">+</button>
+              <button class="stepper-btn" type="button" data-step="1" aria-label="{{T:Augmenter}}">+</button>
             </div>
             <input type="hidden" id="request-guest-count" name="guestCount" value="2" />
           </div>
           <label class="field">
-            <span class="field-label">Votre nom</span>
-            <input id="request-guest-name" name="name" type="text" autocomplete="name" required class="field-input" placeholder="Jean Martin" aria-describedby="request-name-error" />
+            <span class="field-label">{{T:Votre nom}}</span>
+            <input id="request-guest-name" name="name" type="text" autocomplete="name" required class="field-input" placeholder="{{T:Jean Martin}}" aria-describedby="request-name-error" />
             <span class="field-error" id="request-name-error" role="alert" hidden></span>
           </label>
           <label class="field">
-            <span class="field-label">Email ou téléphone</span>
-            <input id="request-guest-contact" name="email" type="text" autocomplete="email" autocapitalize="none" spellcheck="false" required class="field-input" placeholder="jean@email.fr" aria-describedby="request-contact-error" />
+            <span class="field-label">{{T:Email ou téléphone}}</span>
+            <input id="request-guest-contact" name="email" type="text" autocomplete="email" autocapitalize="none" spellcheck="false" required class="field-input" placeholder="{{T:jean@email.fr}}" aria-describedby="request-contact-error" />
             <span class="field-error" id="request-contact-error" role="alert" hidden></span>
           </label>
           <label class="field">
-            <span class="field-label">Message (optionnel)</span>
-            <textarea id="request-message" rows="2" class="field-textarea" placeholder="Bonjour, nous serions ravis de séjourner chez vous…"></textarea>
+            <span class="field-label">{{T:Message (optionnel)}}</span>
+            <textarea id="request-message" rows="2" class="field-textarea" placeholder="{{T:Bonjour, nous serions ravis de séjourner chez vous…}}"></textarea>
           </label>
           <div class="booking-total">
             <div>
-              <div class="booking-total-label">Total estimé</div>
+              <div class="booking-total-label">{{T:Total estimé}}</div>
               <div class="booking-total-meta" id="request-nights-meta">—</div>
             </div>
             <div class="booking-total-amount" id="request-total-amount">—</div>
           </div>
         </div>
         <p class="field-error" id="request-form-error" role="alert" hidden></p>
-        <button class="btn btn-primary btn-lg btn-full" type="submit">Envoyer la demande</button>
+        <button class="btn btn-primary btn-lg btn-full" type="submit">{{T:Envoyer la demande}}</button>
       </form>
     </div>
 
@@ -201,10 +202,10 @@
         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg>
       </div>
       <div class="confirmation-content">
-        <h2 class="confirmation-title">Demande envoyée</h2>
-        <p class="confirmation-meta" id="confirmation-meta">Nous vous répondrons dans les meilleurs délais.</p>
+        <h2 class="confirmation-title">{{T:Demande envoyée}}</h2>
+        <p class="confirmation-meta" id="confirmation-meta">{{T:Nous vous répondrons dans les meilleurs délais.}}</p>
         <article class="card confirmation-card">
-          <p class="eyebrow">Récapitulatif</p>
+          <p class="eyebrow">{{T:Récapitulatif}}</p>
           <div class="confirmation-room">
             <div class="confirmation-room-photo" id="confirmation-room-photo" aria-hidden="true"></div>
             <div class="confirmation-room-info">
@@ -213,11 +214,11 @@
             </div>
           </div>
           <div class="divider"></div>
-          <div class="confirmation-row"><span>Arrivée</span><strong id="confirmation-arrival"></strong></div>
-          <div class="confirmation-row"><span>Départ</span><strong id="confirmation-departure"></strong></div>
-          <div class="confirmation-row confirmation-row-total"><span>Total estimé</span><strong id="confirmation-total"></strong></div>
+          <div class="confirmation-row"><span>{{T:Arrivée}}</span><strong id="confirmation-arrival"></strong></div>
+          <div class="confirmation-row"><span>{{T:Départ}}</span><strong id="confirmation-departure"></strong></div>
+          <div class="confirmation-row confirmation-row-total"><span>{{T:Total estimé}}</span><strong id="confirmation-total"></strong></div>
         </article>
-        <button class="btn btn-primary btn-lg btn-full" type="button" id="confirmation-back">Retour à l'accueil</button>
+        <button class="btn btn-primary btn-lg btn-full" type="button" id="confirmation-back">{{T:Retour à l'accueil}}</button>
       </div>
     </div>
 
@@ -226,10 +227,10 @@
         <div class="modal-sheet-grabber" aria-hidden="true"></div>
         <div class="modal-sheet-header">
           <div>
-            <p class="eyebrow" id="amenities-title">Équipements</p>
+            <p class="eyebrow" id="amenities-title">{{T:Équipements}}</p>
             <h2 id="amenities-room-label" class="modal-sheet-title"></h2>
           </div>
-          <button class="modal-sheet-close" type="button" id="close-amenities-modal" aria-label="Fermer">
+          <button class="modal-sheet-close" type="button" id="close-amenities-modal" aria-label="{{T:Fermer}}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
           </button>
         </div>

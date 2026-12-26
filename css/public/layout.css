@@ -512,3 +512,48 @@ html { scroll-behavior: smooth; }
     height: 44px;
   }
 }
+
+/* ── Choix de la langue ────────────────────────────────────────────── */
+.lang-switch {
+  display: flex;
+  flex: 0 0 auto;
+  padding: 3px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+}
+.lang-switch a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 28px;
+  border-radius: 999px;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-decoration: none;
+}
+/* Zone de 44 px pour le doigt, sans agrandir le bouton. */
+.lang-switch a::after {
+  content: "";
+  position: absolute;
+  inset: -8px 0;
+}
+.lang-switch a:hover { color: var(--accent-deep); }
+.lang-switch a[aria-current] {
+  background: var(--accent);
+  color: #fff;
+}
+/* Sur téléphone, seule l'autre langue est proposée. */
+@media (max-width: 480px) {
+  .lang-switch a[aria-current] { display: none; }
+  .lang-switch a::after { inset: -8px -5px; }
+}
+@media (max-width: 380px) {
+  .lang-switch { padding: 0; }
+  .lang-switch a { min-width: 28px; font-size: 11px; }
+  .lang-switch a::after { inset: -8px; }
+  .public-topnav .public-topnav-brand { font-size: 17.5px; }
+}

@@ -1,9 +1,11 @@
+import { t } from "./i18n.js";
+
 export async function fetchJson(url, options = {}, fallbackMessage = "Action impossible.") {
   let response;
   try {
     response = await fetch(url, options);
   } catch {
-    throw new Error("Connexion impossible. Vérifiez votre réseau puis réessayez.");
+    throw new Error(t("Connexion impossible. Vérifiez votre réseau puis réessayez."));
   }
 
   let data = {};
@@ -14,7 +16,7 @@ export async function fetchJson(url, options = {}, fallbackMessage = "Action imp
   }
 
   if (!response.ok) {
-    throw new Error(data.error || fallbackMessage);
+    throw new Error(t(data.error || fallbackMessage));
   }
   return data;
 }

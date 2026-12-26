@@ -7,6 +7,7 @@ chambres d'hôtes et publier leur site vitrine depuis une seule interface.
 - Demandes de séjour depuis la vitrine publique
 - Bilans financiers et export CSV
 - Site personnalisable, responsive et optimisé pour le SEO
+- Vitrine en français (`/`) et en anglais (`/en`)
 - Données locales dans SQLite
 - Python standard, JavaScript vanilla, aucune dépendance serveur externe
 
@@ -65,6 +66,7 @@ Toute la configuration métier se fait depuis `/gestion` :
 - chambres, capacités, tarifs, équipements et photos ;
 - plateformes de réservation ;
 - apparence de la vitrine ;
+- textes français et anglais (un champ anglais vide affiche le texte français) ;
 - notifications SMTP ;
 - titre, description, URL canonique et publication SEO.
 

@@ -100,6 +100,30 @@ export function renderSeoPanel(elements, settings) {
   }
 }
 
+// Chaque équipement n'est à traduire qu'une fois, même s'il sert dans plusieurs chambres.
+function getAmenityTerms(rooms) {
+  const terms = rooms.flatMap((room) => (room.amenityGroups || []).flatMap((group) => [group.name, ...(group.items || [])]));
+  return [...new Set(terms.filter(Boolean))];
+}
+
+function renderAmenityTerms(settings) {
+  const terms = getAmenityTerms(settings.rooms || []);
+  if (!terms.length) return "";
+  const translations = settings.site?.translations?.en?.terms || {};
+  return `
+    <div class="full-width">
+      <h3>Équipements en anglais</h3>
+      <p class="meta">Chaque mot se traduit une seule fois pour toutes les chambres. Un nouvel équipement apparaît ici après la sauvegarde.</p>
+    </div>
+    ${terms.map((term) => `
+      <label>
+        <span>${escapeHtml(term)}</span>
+        <input type="text" lang="en" data-en-term="${escapeHtml(term)}" value="${escapeHtml(translations[term] || "")}" />
+      </label>
+    `).join("")}
+  `;
+}
+
 export function renderSettingsForm(ctx) {
   const { actions, elements, state } = ctx;
   elements.propertyNameInput.value = state.settings.propertyName;
@@ -134,6 +158,11 @@ export function renderSettingsForm(ctx) {
   elements.siteHeadingFontSelect.value = state.settings.site?.headingFont || "playfair";
   elements.siteLogoUrl.value = state.settings.site?.logoUrl || "";
   elements.siteHeroUrl.value = state.settings.site?.heroImageUrl || "";
+  const english = state.settings.site?.translations?.en || {};
+  elements.settingsForm.querySelectorAll("[data-en-field]").forEach((input) => {
+    input.value = english[input.dataset.enField] || "";
+  });
+  elements.amenityTermsEditor.innerHTML = renderAmenityTerms(state.settings);
   renderSeoPanel(elements, state.settings);
   elements.siteMediaPreview.innerHTML = [
     state.settings.site?.logoUrl ? `<img src="${escapeHtml(state.settings.site.logoUrl)}" alt="Logo" />` : "",
@@ -188,8 +217,12 @@ export function renderSettingsForm(ctx) {
           </div>
           <div class="form-grid">
             <label>
-              <span>Résumé vitrine</span>
+              <span>Résumé vitrine · français</span>
               <input type="text" data-room-summary="${room.id}" value="${escapeHtml(room.summary || "")}" />
+            </label>
+            <label>
+              <span>Résumé vitrine · anglais</span>
+              <input type="text" lang="en" data-en-room="${room.id}" data-en-key="summary" value="${escapeHtml(english.rooms?.[room.id]?.summary || "")}" />
             </label>
             <label>
               <span>Capacité</span>
@@ -237,9 +270,13 @@ export function renderSettingsForm(ctx) {
                   .join("")}
               </div>
             </div>
-            <label class="full-width">
-              <span>Description vitrine</span>
+            <label>
+              <span>Description vitrine · français</span>
               <textarea rows="3" data-room-description="${room.id}">${escapeHtml(room.description || "")}</textarea>
+            </label>
+            <label>
+              <span>Description vitrine · anglais</span>
+              <textarea rows="3" lang="en" data-en-room="${room.id}" data-en-key="description">${escapeHtml(english.rooms?.[room.id]?.description || "")}</textarea>
             </label>
             <label>
               <span>Ajouter une photo</span>
