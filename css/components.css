@@ -234,7 +234,7 @@
   display: inline-flex; align-items: center; gap: 12px;
 }
 .stepper-btn {
-  width: 32px; height: 32px; border-radius: 16px;
+  width: 44px; height: 44px; border-radius: 22px;
   border: 1px solid var(--rule-strong); background: var(--surface);
   display: flex; align-items: center; justify-content: center;
   cursor: pointer; color: var(--ink-2);

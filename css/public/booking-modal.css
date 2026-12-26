@@ -21,8 +21,8 @@
 }
 .modal-sheet-close {
   flex-shrink: 0;
-  width: 36px; height: 36px;
-  border-radius: 18px;
+  width: 44px; height: 44px;
+  border-radius: 22px;
   background: var(--paper-2);
   border: none;
   cursor: pointer;
@@ -40,15 +40,21 @@
   gap: 12px;
 }
 
+/* Le corps défile seul : le bouton d'envoi reste toujours visible. */
 #request-modal .modal-sheet {
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
+#request-modal .modal-sheet:focus,
+#amenities-modal .modal-sheet:focus { outline: none; }
 
 #request-modal .modal-sheet-body {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   min-height: 0;
-  overflow: visible;
+  overflow-y: auto;
+  margin-inline: -4px;
+  padding: 4px;
   overscroll-behavior: contain;
 }
 
@@ -56,6 +62,19 @@
   flex: 0 0 auto;
   margin-top: 14px;
 }
+
+/* 16 px minimum : en dessous, iOS zoome sur le champ. */
+#request-modal .field-input,
+#request-modal .field-textarea { font-size: 16px; }
+#request-modal .field-input[aria-invalid="true"] { border-color: var(--danger); }
+.field-error {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--danger-deep);
+}
+#request-form-error { margin-top: 10px; }
 
 /* ── Booking modal fields ─────────────────────────────────────────── */
 .booking-dates {
@@ -142,7 +161,7 @@
 }
 .booking-calendar-header {
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) 34px;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
   align-items: center;
   gap: 8px;
 }
@@ -153,10 +172,10 @@
   color: var(--ink);
 }
 .booking-calendar-nav {
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   border: 1px solid var(--rule-strong);
-  border-radius: 17px;
+  border-radius: 22px;
   background: var(--paper-2);
   color: var(--ink);
   cursor: pointer;
@@ -317,15 +336,9 @@
     line-height: 1.25;
   }
 
-  #request-modal .modal-sheet-close {
-    width: 32px;
-    height: 32px;
-  }
-
   #request-modal .modal-sheet-body {
     margin-top: 10px;
     gap: 8px;
-    padding-right: 2px;
   }
 
   #request-modal .booking-dates {
@@ -344,9 +357,7 @@
   }
 
   #request-modal .booking-date-input,
-  #request-modal .booking-date-value,
-  #request-modal .field-input,
-  #request-modal .field-textarea {
+  #request-modal .booking-date-value {
     font-size: 14px;
   }
 
@@ -403,6 +414,7 @@
   }
 
   #request-modal .booking-dates,
+  #request-modal #request-dates-error,
   #request-modal .booking-calendar,
   #request-modal .booking-guest-row,
   #request-modal .booking-total,

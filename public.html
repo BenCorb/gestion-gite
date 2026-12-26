@@ -114,7 +114,7 @@
     </footer>
 
     <div id="request-modal" class="modal-backdrop">
-      <form id="booking-request-form" class="modal-sheet">
+      <form id="booking-request-form" class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="request-room-label" tabindex="-1" novalidate>
         <div class="modal-sheet-grabber" aria-hidden="true"></div>
         <div class="modal-sheet-header">
           <div>
@@ -143,6 +143,7 @@
               <span class="booking-date-value" id="request-departure-display"></span>
             </button>
           </div>
+          <p class="field-error" id="request-dates-error" role="alert" hidden></p>
           <div class="booking-calendar is-collapsed" id="request-calendar" aria-label="Calendrier de disponibilité">
             <div class="booking-calendar-header">
               <button class="booking-calendar-nav" type="button" id="request-calendar-prev" aria-label="Mois précédent">‹</button>
@@ -169,11 +170,13 @@
           </div>
           <label class="field">
             <span class="field-label">Votre nom</span>
-            <input id="request-guest-name" type="text" required class="field-input" placeholder="Jean Martin" />
+            <input id="request-guest-name" name="name" type="text" autocomplete="name" required class="field-input" placeholder="Jean Martin" aria-describedby="request-name-error" />
+            <span class="field-error" id="request-name-error" role="alert" hidden></span>
           </label>
           <label class="field">
             <span class="field-label">Email ou téléphone</span>
-            <input id="request-guest-contact" type="text" required class="field-input" placeholder="jean@email.fr" />
+            <input id="request-guest-contact" name="email" type="text" autocomplete="email" autocapitalize="none" spellcheck="false" required class="field-input" placeholder="jean@email.fr" aria-describedby="request-contact-error" />
+            <span class="field-error" id="request-contact-error" role="alert" hidden></span>
           </label>
           <label class="field">
             <span class="field-label">Message (optionnel)</span>
@@ -187,6 +190,7 @@
             <div class="booking-total-amount" id="request-total-amount">—</div>
           </div>
         </div>
+        <p class="field-error" id="request-form-error" role="alert" hidden></p>
         <button class="btn btn-primary btn-lg btn-full" type="submit">Envoyer la demande</button>
       </form>
     </div>
@@ -218,7 +222,7 @@
     </div>
 
     <div id="amenities-modal" class="modal-backdrop">
-      <section class="modal-sheet amenities-sheet">
+      <section class="modal-sheet amenities-sheet" role="dialog" aria-modal="true" aria-labelledby="amenities-title amenities-room-label" tabindex="-1">
         <div class="modal-sheet-grabber" aria-hidden="true"></div>
         <div class="modal-sheet-header">
           <div>

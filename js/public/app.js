@@ -58,7 +58,13 @@ function bindEvents() {
     elements.requestDepartureDate.addEventListener(evt, updateRequestTotals);
   });
 
+  [
+    [elements.guestName, elements.requestNameError],
+    [elements.guestContact, elements.requestContactError],
+  ].forEach(([input, error]) => input.addEventListener("input", () => setFieldError(error, "", input)));
+
   document.addEventListener("keydown", (event) => {
+    if (event.key === "Tab") keepFocusInDialog(event);
     if (event.key !== "Escape") return;
     if (elements.lightbox && !elements.lightbox.classList.contains("is-hidden")) return closeLightbox();
     if (elements.confirmation.classList.contains("is-visible")) return hideConfirmation();
@@ -237,8 +243,9 @@ export function renderRooms() {
 
   if (state.filterState === "no-avail") {
     grid.dataset.state = "no-avail";
-    grid.innerHTML = renderNoAvailState();
+    grid.innerHTML = renderNoAvailState() + rooms.map((room) => renderRoomCard(room)).join("");
     wireDateScrollActions(grid);
+    wireRoomCardEvents();
     return;
   }
 
@@ -334,6 +341,7 @@ function renderRoomCard(room) {
           ${nightlyPrice !== null ? `<div class="public-room-card-price">
             <div class="public-room-card-price-amount">${escapeHtml(formatPrice(nightlyPrice))}</div>
             <div class="public-room-card-price-unit">la nuit</div>
+            ${isAvail ? renderStayTotal(nightlyPrice) : ""}
           </div>` : ""}
         </div>
         ${amenities || extra ? `<div class="public-room-card-amenities">${amenities}${extra}</div>` : ""}
@@ -345,6 +353,11 @@ function renderRoomCard(room) {
       </div>
     </article>
   `;
+}
+
+function renderStayTotal(nightlyPrice) {
+  const nights = calculateNights(state.availability.arrivalDate, state.availability.departureDate);
+  return `<div class="public-room-card-price-total">${nights} nuit${nights > 1 ? "s" : ""} : ${escapeHtml(formatPrice(nights * nightlyPrice))}</div>`;
 }
 
 function wireRoomCardEvents() {
@@ -381,8 +394,8 @@ function wireDateScrollActions(scope) {
 }
 
 function scrollToDates() {
-  elements.arrival.focus();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  // Attendre la fin du clic en cours, qui refermerait aussitôt le calendrier.
+  window.setTimeout(() => openAvailabilityCalendar("arrival"));
 }
 
 function renderGiteSection(site) {
@@ -442,10 +455,10 @@ export function renderContact(site) {
 
 function handleDateChange() {
   if (elements.arrival.value && elements.departure.value) {
-    if (new Date(elements.departure.value) <= new Date(elements.arrival.value)) {
-      const next = new Date(elements.arrival.value);
+    if (compareIsoDates(elements.departure.value, elements.arrival.value) <= 0) {
+      const next = parseIsoDate(elements.arrival.value);
       next.setDate(next.getDate() + 1);
-      elements.departure.value = next.toISOString().slice(0, 10);
+      elements.departure.value = dateToIso(next);
     }
   }
   syncAvailabilityDisplay();
@@ -467,15 +480,33 @@ function setAvailabilityCalendarSelectionMode(mode) {
   let nextMode = mode === "departure" ? "departure" : "arrival";
   if (nextMode === "departure" && !elements.arrival.value) nextMode = "arrival";
   const calendar = state.availabilityCalendar;
-  const shouldCollapse = calendar.isOpen && calendar.selectionMode === nextMode;
-  calendar.selectionMode = nextMode;
-  calendar.isOpen = !shouldCollapse;
+  if (calendar.isOpen && calendar.selectionMode === nextMode) {
+    closeAvailabilityCalendar();
+    return;
+  }
+  openAvailabilityCalendar(nextMode);
+}
+
+function openAvailabilityCalendar(mode) {
+  const calendar = state.availabilityCalendar;
+  calendar.selectionMode = mode;
+  calendar.isOpen = true;
   if (!calendar.monthDate) {
     const baseDate = elements.arrival.value ? parseIsoDate(elements.arrival.value) : new Date();
     calendar.monthDate = new Date(baseDate.getFullYear(), baseDate.getMonth(), 1);
   }
   syncAvailabilityDisplay();
   renderAvailabilityCalendar();
+  revealAvailabilityCalendar();
+}
+
+function revealAvailabilityCalendar() {
+  const margin = 12;
+  const topLimit = (elements.topnav?.offsetHeight || 0) + margin;
+  const formTop = elements.availabilityForm.getBoundingClientRect().top;
+  const overflow = elements.availabilityCalendar.getBoundingClientRect().bottom + margin - window.innerHeight;
+  const offset = formTop < topLimit ? formTop - topLimit : Math.min(Math.max(overflow, 0), formTop - topLimit);
+  if (offset) window.scrollBy({ top: offset, behavior: "smooth" });
 }
 
 function changeAvailabilityCalendarMonth(direction) {
@@ -518,7 +549,7 @@ function renderAvailabilityCalendar() {
     const isInRange = arrival && departure && compareIsoDates(iso, arrival) > 0 && compareIsoDates(iso, departure) < 0;
     const canBeDeparture = isDepartureMode && !isPast && compareIsoDates(iso, arrival) > 0;
     const classes = ["availability-calendar-day"];
-    if (isPast) classes.push("is-unavailable");
+    if (isPast) classes.push("is-past");
     if (!isPast) classes.push("is-available");
     if (canBeDeparture) classes.push("is-checkout-option");
     if (isArrival) classes.push("is-arrival");
@@ -580,14 +611,25 @@ function handleAvailabilityCalendarClick(event) {
   state.availabilityCalendar.isOpen = false;
   handleDateChange();
   renderAvailabilityCalendar();
+  fetchAvailability();
 }
 
 function selectAvailabilityArrival(iso) {
   elements.arrival.value = iso;
   elements.departure.value = "";
   state.availabilityCalendar.selectionMode = "departure";
+  clearAvailabilityResults();
   handleDateChange();
   renderAvailabilityCalendar();
+}
+
+// Les disponibilités affichées ne correspondent plus aux dates en cours de choix.
+function clearAvailabilityResults() {
+  if (!state.availability) return;
+  state.availability = null;
+  state.filterState = "before";
+  elements.availabilityStatus.hidden = true;
+  renderRooms();
 }
 
 function closeAvailabilityCalendar() {
@@ -624,7 +666,7 @@ function syncAvailabilityDisplay() {
 
 function formatCompactDate(iso) {
   if (!iso) return "";
-  const d = new Date(iso);
+  const d = parseIsoDate(iso);
   if (Number.isNaN(d.getTime())) return iso;
   const dd = String(d.getDate()).padStart(2, "0");
   const mm = String(d.getMonth() + 1).padStart(2, "0");
@@ -633,6 +675,10 @@ function formatCompactDate(iso) {
 
 export async function handleAvailabilitySubmit(event) {
   event.preventDefault();
+  if (!elements.arrival.value || !elements.departure.value) {
+    openAvailabilityCalendar(elements.arrival.value ? "departure" : "arrival");
+    return;
+  }
   closeAvailabilityCalendar();
   await fetchAvailability();
 }
@@ -650,14 +696,46 @@ async function fetchAvailability() {
     showToast(elements, error.message, true);
     return;
   }
+  // Dates changées pendant la recherche : une réponse plus récente arrive.
+  if (data.arrivalDate !== elements.arrival.value || data.departureDate !== elements.departure.value) return;
   state.availability = data;
   const nights = calculateNights(data.arrivalDate, data.departureDate);
   const availCount = data.rooms.length;
   const total = state.rooms.length;
   state.filterState = availCount === 0 ? "no-avail" : "with-dates";
   elements.availabilityStatus.hidden = false;
-  elements.availabilityStatus.innerHTML = `<strong>${nights} nuit${nights > 1 ? "s" : ""}</strong> · ${availCount}/${total} chambre${total > 1 ? "s" : ""} disponible${availCount > 1 ? "s" : ""}`;
+  elements.availabilityStatus.innerHTML = `<strong>${nights} nuit${nights > 1 ? "s" : ""}</strong> · ${availCount} chambre${availCount > 1 ? "s" : ""} disponible${availCount > 1 ? "s" : ""} sur ${total}`;
   renderRooms();
+}
+
+let dialogTrigger = null;
+
+function focusDialog(sheet) {
+  dialogTrigger = document.activeElement;
+  sheet.focus({ preventScroll: true });
+}
+
+function restoreFocus() {
+  if (dialogTrigger && document.contains(dialogTrigger)) dialogTrigger.focus({ preventScroll: true });
+  dialogTrigger = null;
+}
+
+function keepFocusInDialog(event) {
+  const sheet = document.querySelector(".modal-backdrop.is-open .modal-sheet");
+  if (!sheet) return;
+  const focusable = [...sheet.querySelectorAll("button, input, textarea, a[href]")].filter(
+    (element) => !element.disabled && element.offsetParent !== null,
+  );
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (!first) return;
+  if (event.shiftKey && (document.activeElement === first || document.activeElement === sheet)) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
 }
 
 function lockScroll() {
@@ -702,13 +780,16 @@ export function openRequestModal(roomId) {
   elements.modal.classList.add("is-open");
   document.querySelector(".modal-sheet")?.classList.add("is-open");
   elements.modal.querySelectorAll(".modal-sheet").forEach((s) => s.classList.add("is-open"));
+  clearRequestErrors();
   lockScroll();
+  focusDialog(elements.requestForm);
 }
 
 export function closeModal() {
   elements.modal.classList.remove("is-open");
   elements.modal.querySelectorAll(".modal-sheet").forEach((s) => s.classList.remove("is-open"));
   unlockScroll();
+  restoreFocus();
 }
 
 function bindStepper() {
@@ -837,7 +918,8 @@ function renderRequestCalendar() {
     const classes = ["booking-calendar-day"];
     if (!known || calendar.isLoading) classes.push("is-loading");
     if (known && available) classes.push("is-available");
-    if (known && !available && !canBeDeparture) classes.push("is-unavailable");
+    if (isPast) classes.push("is-past");
+    else if (known && !available && !canBeDeparture) classes.push("is-unavailable");
     if (canBeDeparture && !available) classes.push("is-checkout-option");
     if (isArrival) classes.push("is-arrival");
     if (isDeparture) classes.push("is-departure");
@@ -910,6 +992,7 @@ function handleRequestCalendarClick(event) {
 }
 
 function selectRequestArrival(iso) {
+  setFieldError(elements.requestDatesError, "");
   elements.requestArrivalDate.value = iso;
   elements.requestDepartureDate.value = "";
   state.requestCalendar.selectionMode = "departure";
@@ -1045,12 +1128,14 @@ export function openAmenitiesModal(roomId) {
   elements.amenitiesModal.classList.add("is-open");
   elements.amenitiesModal.querySelectorAll(".modal-sheet").forEach((s) => s.classList.add("is-open"));
   lockScroll();
+  focusDialog(elements.amenitiesModal.querySelector(".modal-sheet"));
 }
 
 export function closeAmenitiesModal() {
   elements.amenitiesModal.classList.remove("is-open");
   elements.amenitiesModal.querySelectorAll(".modal-sheet").forEach((s) => s.classList.remove("is-open"));
   unlockScroll();
+  restoreFocus();
 }
 
 export function openLightbox(photos, index) {
@@ -1108,8 +1193,52 @@ function hideConfirmation() {
 
 function formatHumanDate(iso) {
   if (!iso) return "";
-  const date = new Date(iso);
+  const date = parseIsoDate(iso);
   return date.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "long", year: "numeric" });
+}
+
+function setFieldError(target, message, input = null) {
+  target.textContent = message;
+  target.hidden = !message;
+  if (input) input.setAttribute("aria-invalid", String(Boolean(message)));
+}
+
+function clearRequestErrors() {
+  setFieldError(elements.requestDatesError, "");
+  setFieldError(elements.requestNameError, "", elements.guestName);
+  setFieldError(elements.requestContactError, "", elements.guestContact);
+  setFieldError(elements.requestFormError, "");
+}
+
+function isReachableContact(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) || (/^[+\d\s().-]+$/.test(value) && value.replace(/\D/g, "").length >= 8);
+}
+
+// Affiche chaque erreur sous son champ et renvoie le premier élément à corriger.
+function showRequestErrors(payload) {
+  clearRequestErrors();
+  const invalid = [];
+  if (!payload.arrivalDate || !payload.departureDate) {
+    setFieldError(elements.requestDatesError, "Choisissez vos dates d'arrivée et de départ.");
+    invalid.push(elements.requestDateFields[payload.arrivalDate ? 1 : 0]);
+    if (!state.requestCalendar.isOpen) setRequestCalendarSelectionMode(payload.arrivalDate ? "departure" : "arrival");
+  } else if (isPastIsoDate(payload.arrivalDate)) {
+    setFieldError(elements.requestDatesError, "La date d'arrivée ne peut pas être passée.");
+    invalid.push(elements.requestDateFields[0]);
+  }
+  if (!payload.guestName) {
+    setFieldError(elements.requestNameError, "Indiquez votre nom.", elements.guestName);
+    invalid.push(elements.guestName);
+  }
+  if (!isReachableContact(payload.guestContact)) {
+    setFieldError(
+      elements.requestContactError,
+      "Indiquez un email (jean@email.fr) ou un numéro de téléphone complet.",
+      elements.guestContact,
+    );
+    invalid.push(elements.guestContact);
+  }
+  return invalid[0];
 }
 
 export async function submitBookingRequest(event) {
@@ -1123,14 +1252,13 @@ export async function submitBookingRequest(event) {
     guestCount: Number(elements.guestCount.value),
     message: elements.requestMessage.value.trim(),
   };
-  if (!payload.arrivalDate || !payload.departureDate) {
-    showToast(elements, "Choisissez vos dates avant d'envoyer une demande.", true);
+  const firstInvalid = showRequestErrors(payload);
+  if (firstInvalid) {
+    firstInvalid.focus();
     return;
   }
-  if (isPastIsoDate(payload.arrivalDate)) {
-    showToast(elements, "La date d'arrivée ne peut pas être passée.", true);
-    return;
-  }
+  const submitButton = elements.requestForm.querySelector('[type="submit"]');
+  submitButton.disabled = true;
   try {
     await fetchJson(
       "/api/booking-requests",
@@ -1142,8 +1270,10 @@ export async function submitBookingRequest(event) {
       "Demande impossible.",
     );
   } catch (error) {
-    showToast(elements, error.message, true);
+    setFieldError(elements.requestFormError, error.message);
     return;
+  } finally {
+    submitButton.disabled = false;
   }
   const room = findRoom(payload.roomId);
   const nights = calculateNights(payload.arrivalDate, payload.departureDate);
