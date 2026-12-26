@@ -57,6 +57,68 @@
   color: var(--text);
 }
 
+.origin-split {
+  display: grid;
+  gap: 14px;
+}
+
+.origin-split-legend,
+.origin-split-values {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--ink-2);
+  font-size: 0.82rem;
+}
+
+.origin-split-values {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.origin-split-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin: 0 6px;
+  border-radius: 3px;
+}
+
+.origin-split-legend span:first-child i { margin-left: 0; }
+.origin-split-legend span:last-child i { margin-right: 0; }
+
+.origin-split .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.origin-split-row {
+  display: grid;
+  gap: 6px;
+}
+
+.origin-split-label {
+  color: var(--ink-2);
+  font-size: 0.78rem;
+}
+
+.origin-split-bar {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--paper-2);
+  overflow: hidden;
+}
+
+.origin-split-bar span { flex-basis: 0; min-width: 2px; }
+.origin-split-direct { background: var(--accent-deep); }
+.origin-split-platforms { background: #c9bfa9; }
+
 .stack-list {
   display: grid;
   gap: 12px;

@@ -22,7 +22,7 @@ import {
   sumRecognizedRevenue,
 } from "../utils.js";
 import { icon } from "../icons.js";
-import { getBookingRequestStatusLabel, getReservationsForDate, sameDay, getReservationsForMonth, getReservationsForYear, getActiveReservations, getTotalNights, buildPlatformBreakdown, attachPhotoDragHandlers, createComparisonCard, renderBreakdownCard, renderPlatformCard, renderEmptyBreakdown, renderSimpleMetricCard, buildTopRooms, formatAverageNights } from "./report-utils.js";
+import { getBookingRequestStatusLabel, getReservationsForDate, sameDay, getReservationsForMonth, getReservationsForYear, getActiveReservations, getTotalNights, buildPlatformBreakdown, buildBookingOriginSplit, renderBookingOriginSplit, attachPhotoDragHandlers, createComparisonCard, renderBreakdownCard, renderPlatformCard, renderEmptyBreakdown, renderSimpleMetricCard, buildTopRooms, formatAverageNights } from "./report-utils.js";
 
 export function initializeReportControls(state, elements) {
   const today = new Date();
@@ -198,6 +198,10 @@ function renderYearlyReport(state, elements) {
       `,
     )
     .join("");
+
+  elements.yearlyBookingOrigin.innerHTML = reservations.length
+    ? renderBookingOriginSplit(state, buildBookingOriginSplit(reservations))
+    : renderEmptyBreakdown("Aucune réservation cette année.");
 
   elements.yearlyRoomInsights.innerHTML = [
     renderSimpleMetricCard("Plus réservée", topRooms.mostBooked?.room.name || "Aucune", `${topRooms.mostBooked?.count || 0} réservation(s)`),

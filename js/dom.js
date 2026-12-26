@@ -51,6 +51,7 @@ export function cacheElements(elements) {
   elements.monthlyPlatformBreakdown = document.getElementById("monthly-platform-breakdown");
   elements.monthlyRoomBreakdown = document.getElementById("monthly-room-breakdown");
   elements.yearlyStats = document.getElementById("yearly-stats");
+  elements.yearlyBookingOrigin = document.getElementById("yearly-booking-origin");
   elements.yearlyRoomInsights = document.getElementById("yearly-room-insights");
   elements.yearlyTableBody = document.getElementById("yearly-table-body");
   elements.exportCsvButton = document.getElementById("export-csv-button");

@@ -89,6 +89,68 @@ export function buildPlatformBreakdown(state, reservations, totalRevenue) {
     .sort((a, b) => b.revenue - a.revenue);
 }
 
+// Must match DIRECT_BOOKING_PLATFORM in gite/app.py, which compares it case-insensitively.
+const DIRECT_BOOKING_PLATFORM = "Réservation directe";
+
+export function isDirectBooking(reservation) {
+  return String(reservation.platform ?? "").trim().toLowerCase() === DIRECT_BOOKING_PLATFORM.toLowerCase();
+}
+
+export function buildBookingOriginSplit(reservations) {
+  const summarize = (items) => {
+    const activeItems = getActiveReservations(items);
+    return {
+      count: activeItems.length,
+      nights: getTotalNights(activeItems),
+      revenue: sumRecognizedRevenue(items),
+    };
+  };
+  return {
+    direct: summarize(reservations.filter(isDirectBooking)),
+    platforms: summarize(reservations.filter((reservation) => !isDirectBooking(reservation))),
+  };
+}
+
+export function renderBookingOriginSplit(state, { direct, platforms }) {
+  const metrics = [
+    { label: "Réservations", key: "count", format: String },
+    { label: "Nuits", key: "nights", format: String },
+    { label: "CA prévu", key: "revenue", format: (value) => formatCurrency(state, value) },
+  ];
+  const formatShare = (share) => `${share.toFixed(1).replace(".", ",")} %`;
+
+  const rows = metrics.map(({ label, key, format }) => {
+    const total = direct[key] + platforms[key];
+    const directShare = total ? (direct[key] / total) * 100 : 0;
+    const platformShare = total ? 100 - directShare : 0;
+    const directText = `${formatShare(directShare)} · ${format(direct[key])}`;
+    const platformText = `${formatShare(platformShare)} · ${format(platforms[key])}`;
+    return `
+      <div class="origin-split-row">
+        <span class="origin-split-label">${label}</span>
+        <div class="origin-split-bar" aria-hidden="true">
+          ${directShare > 0 ? `<span class="origin-split-direct" style="flex-grow: ${directShare}" title="Direct : ${escapeHtml(directText)}"></span>` : ""}
+          ${platformShare > 0 ? `<span class="origin-split-platforms" style="flex-grow: ${platformShare}" title="Plateformes : ${escapeHtml(platformText)}"></span>` : ""}
+        </div>
+        <div class="origin-split-values">
+          <span><span class="sr-only">Direct : </span>${escapeHtml(directText)}</span>
+          <span><span class="sr-only">Plateformes : </span>${escapeHtml(platformText)}</span>
+        </div>
+      </div>
+    `;
+  });
+
+  return `
+    <div class="breakdown-card origin-split">
+      <div class="origin-split-legend" aria-hidden="true">
+        <span><i class="origin-split-direct"></i>Direct</span>
+        <span>Plateformes<i class="origin-split-platforms"></i></span>
+      </div>
+      ${rows.join("")}
+    </div>
+  `;
+}
+
 export function attachPhotoDragHandlers(container, type, actions) {
   let draggedIndex = null;
   let draggedRoomId = null;
